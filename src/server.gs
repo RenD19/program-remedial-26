@@ -34,6 +34,7 @@ var ATUR_AWAL=[
   ['NILAI_MAKS','','Nilai akhir remedial paling tinggi (mis. 75). Kosong = tidak dibatasi'],
   ['KELAS_ANALISIS','','Kelas untuk Analisis Butir, mis. X-1, XI-2. Kosong = semua kelas'],
   ['KUNCI_OTOMATIS','YA','YA = layar siswa terkunci bila keluar/minimize/pindah tab/mengubah ukuran jendela; dibuka dengan KODE_BUKA'],
+  ['WAJIB_LAYAR_PENUH','YA','YA = siswa hanya bisa masuk bila halaman dalam layar penuh; keluar dari layar penuh saat mengerjakan → layar terkunci (bila KUNCI_OTOMATIS = YA)'],
   ['KODE_BUKA','','Kode pembuka layar terkunci. Diberikan guru kepada siswa yang terkunci. Boleh diganti kapan saja (berlaku seketika).']
 ];
 
@@ -91,6 +92,7 @@ function atur(){
     nilaiMaks:des('NILAI_MAKS'),
     kunciOtomatis:m.KUNCI_OTOMATIS==null?true:ya(m.KUNCI_OTOMATIS),
     kodeBuka:(m.KODE_BUKA||'').toUpperCase(),
+    layarPenuh:m.WAJIB_LAYAR_PENUH==null?true:ya(m.WAJIB_LAYAR_PENUH),
     kelasAnalisis:(m.KELAS_ANALISIS||'').split(/[,;]/).map(norm).filter(String)
   };
 }
@@ -360,7 +362,7 @@ function tebakUjian(kelas,daftarU){
 function aksiInfo(){
   var a=atur(),bk=bacaBank();
   var uj=a.ujianAktif.filter(function(u){return bk.ujian[u];}).map(function(u){return {ujian:u,jumlah:nomorUjian(bk,u).length};});
-  return {ok:true,judul:a.judul,buka:a.buka,durasi:a.durasi,ujian:uj,modeTerbuka:!daftarSiswa().length,perluToken:!!a.token,maksPercobaan:a.maksPercobaan};
+  return {ok:true,judul:a.judul,buka:a.buka,durasi:a.durasi,ujian:uj,modeTerbuka:!daftarSiswa().length,perluToken:!!a.token,maksPercobaan:a.maksPercobaan,layarPenuh:a.layarPenuh};
 }
 
 function bukaSesi(tokenSesi){
@@ -394,7 +396,7 @@ function paketSesi(row,lanjut){
   return {ok:true,sesi:row[CS.nonce]+'.'+tanda(String(row[CS.nonce])),nama:String(row[CS.nama]),kelas:String(row[CS.kelas]),absen:Number(row[CS.absen]),ujian:String(row[CS.ujian]),
     sisaDetik:sisaDetik(row),durasi:Math.round((Number(row[CS.batas])-Number(row[CS.mulai]))/60000),
     soal:soalKlien(sus,bk.peta),simpanan:simp,pindahTab:Number(row[CS.tab]||0),lanjut:!!lanjut,
-    kunciOtomatis:atur().kunciOtomatis,terkunci:Number(row[CS.kunci]||0)===1};
+    kunciOtomatis:atur().kunciOtomatis,layarPenuh:atur().layarPenuh,terkunci:Number(row[CS.kunci]||0)===1};
 }
 
 /* Kombinasi paket per nomor: paket yang paling jarang dipakai di kelas itu didahulukan (acak bila seri),
@@ -423,6 +425,7 @@ function aksiMulai(req){
   var a=atur();
   var kelas=norm(req.kelas),absen=parseInt(req.absen,10),pin=teks(req.pin),nama=teks(req.nama).slice(0,40),token=teks(req.token).toUpperCase();
   if(!kelas||!(absen>=1&&absen<=99))throw gagal('data','Isi kelas dan nomor absen dengan benar.');
+  if(a.layarPenuh&&req.layarPenuh!==true)throw gagal('layar','Buka halaman dalam layar penuh dulu, lalu tekan Mulai lagi. Bila tombol tidak berhasil, muat ulang halaman remedial terbaru.');
   var cache=CacheService.getScriptCache(),kunci='gagal:'+kelas+':'+absen;
   if(Number(cache.get(kunci)||0)>=KONFIG.MAKS_SALAH_PIN)throw gagal('kunci','Terlalu banyak percobaan salah. Tunggu '+KONFIG.KUNCI_MENIT+' menit atau minta bantuan gurumu.');
   function salah(kode,pesan){cache.put(kunci,String(Number(cache.get(kunci)||0)+1),KONFIG.KUNCI_MENIT*60);throw gagal(kode,pesan);}
@@ -494,7 +497,7 @@ function aksiKunci(req){
     var s=bukaSesi(req.sesi),row=s.row,now=agora();
     if(String(row[CS.status])!=='mulai')return {ok:true,selesai:String(row[CS.status])==='selesai'};
     if(now>Number(row[CS.batas])+KONFIG.TOLERANSI_MENIT*60000)return {ok:true,habis:true};
-    var alasan={tab:'pindah tab/minimize',fokus:'keluar jendela',ukuran:'ubah ukuran jendela'}[req.alasan]||'lainnya';
+    var alasan={tab:'pindah tab/minimize',fokus:'keluar jendela',ukuran:'ubah ukuran jendela',layar:'keluar layar penuh'}[req.alasan]||'lainnya';
     var menit=Math.max(0,Math.floor((now-Number(row[CS.mulai]))/60000));
     if(Number(row[CS.kunci]||0)!==1){
       /* jawaban terakhir sebelum terkunci disimpan */

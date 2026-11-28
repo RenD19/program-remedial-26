@@ -12,5 +12,6 @@ Fitur tambahan:
 
 - **Rumus LaTeX.** Teks soal memakai LaTeX di antara `$…$` (mis. `$\frac{a^{2}}{\sqrt{3}}$`) dan ditampilkan dengan KaTeX dari cdnjs. Bila KaTeX gagal dimuat, halaman memakai penampil sederhana bawaan.
 - **Kunci otomatis.** Bila `KUNCI_OTOMATIS = YA` (sheet *Pengaturan*), layar siswa terkunci saat pindah tab, minimize, keluar jendela, atau mengubah ukuran jendela. Status terkunci disimpan di server dan hanya dibuka dengan `KODE_BUKA` dari sheet *Pengaturan* (diperiksa server, maks. 5 kali salah per 10 menit).
+- **Wajib layar penuh.** Bila `WAJIB_LAYAR_PENUH = YA`, siswa hanya bisa masuk bila halaman dalam layar penuh (tombol *Mulai* membukanya), dan keluar dari layar penuh saat mengerjakan mengunci layar. Dilewati di Safe Exam Browser.
 
 Petunjuk pemasangan ada di bagian atas `Code remedial.gs`.

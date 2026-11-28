@@ -206,6 +206,7 @@ sup,sub{font-size:.72em;line-height:0}
           <li><b>Isian</b>: tulis jawaban dalam bentuk paling sederhana. Untuk bentuk akar, isi angka di depan akar dan angka di dalam akar.</li>
           <li>Tidak ada kalkulator. Siapkan kertas coretan dan alat tulis.</li>
           <li>Waktu berjalan sejak kamu menekan <i>Mulai</i>. Saat waktu habis, jawaban dikirim otomatis. Jawaban tersimpan otomatis; bila halaman tertutup, masuk lagi dengan data yang sama.</li>
+          <li id="liPenuh" hidden>Remedial dikerjakan dalam <b>layar penuh</b>: tombol <i>Mulai</i> akan membuka layar penuh. Bila kamu keluar dari layar penuh, pindah tab, atau membuka aplikasi lain, layar terkunci dan hanya bisa dibuka dengan kode dari gurumu.</li>
           <li id="liSeb" hidden>Kamu mengerjakan di <b>Safe Exam Browser</b>. Jangan keluar sebelum jawaban terkirim; bila terpaksa keluar, buka lagi dan masuk dengan data yang sama.</li>
         </ul>
       </div>
@@ -249,6 +250,16 @@ sup,sub{font-size:.72em;line-height:0}
   <section id="vHasil" hidden>
     <div class="card hasil" id="hasilIsi"></div>
   </section>
+</div>
+
+<div class="kunci" id="layarGate" hidden role="alertdialog" aria-modal="true" aria-labelledby="gJudul">
+  <div class="card">
+    <div class="ikon" aria-hidden="true">⛶</div>
+    <h2 id="gJudul">Kembali ke layar penuh</h2>
+    <p>Remedial harus dikerjakan dalam layar penuh. Tekan tombol di bawah untuk melanjutkan.</p>
+    <p class="fb bad" id="gPesan" hidden></p>
+    <button class="btn primary" id="gBuka" type="button" style="width:100%">Masuk layar penuh</button>
+  </div>
 </div>
 
 <div class="kunci" id="layarKunci" hidden role="alertdialog" aria-modal="true" aria-labelledby="kJudul" aria-describedby="kIsi">
@@ -369,7 +380,7 @@ function api(action,data,ms){
 }
 var GAGAL_JARINGAN='Tidak dapat terhubung ke server. Periksa internetmu, lalu coba lagi.';
 
-var S={sesi:null,soal:[],jw:[],ragu:[],idx:0,deadline:0,tab:0,dirty:false,saving:false,tSimpan:0,tTimer:0,kirim:false,demo:false,selesai:false,kunciOtomatis:false,terkunci:false,siapKunci:0,w0:0,h0:0};
+var S={sesi:null,soal:[],jw:[],ragu:[],idx:0,deadline:0,tab:0,dirty:false,saving:false,tSimpan:0,tTimer:0,kirim:false,demo:false,selesai:false,kunciOtomatis:false,layarPenuh:false,terkunci:false,siapKunci:0,w0:0,h0:0};
 function tampil(v){['vMasuk','vKuis','vHasil'].forEach(function(id){$(id).hidden=id!==v;});window.scrollTo(0,0);}
 function pesan(el,t,jenis){el.hidden=!t;el.className='fb '+(jenis||'bad');el.textContent=t||'';}
 
@@ -387,7 +398,8 @@ function muatInfo(){
     if(!j.ok)throw new Error(j.pesan||'');
     INFO=j;
     if(j.judul){$('judul').textContent=j.judul;document.title=j.judul;}
-    $('chips').innerHTML='<span class="chip">⏱ '+j.durasi+' menit</span>'+(j.ujian||[]).map(function(u){return '<span class="chip">Kelas '+esc(u.ujian)+': '+u.jumlah+' soal</span>';}).join('')+'<span class="chip">Tanpa kalkulator</span>'+(j.maksPercobaan>1?'<span class="chip">'+j.maksPercobaan+' kali kesempatan</span>':'');
+    $('chips').innerHTML='<span class="chip">⏱ '+j.durasi+' menit</span>'+(j.ujian||[]).map(function(u){return '<span class="chip">Kelas '+esc(u.ujian)+': '+u.jumlah+' soal</span>';}).join('')+'<span class="chip">Tanpa kalkulator</span>'+(j.maksPercobaan>1?'<span class="chip">'+j.maksPercobaan+' kali kesempatan</span>':'')+(j.layarPenuh&&!DI_SEB?'<span class="chip">⛶ Layar penuh</span>':'');
+    $('liPenuh').hidden=!(j.layarPenuh&&!DI_SEB);
     $('lNama').hidden=!j.modeTerbuka;$('lPin').hidden=j.modeTerbuka;$('lToken').hidden=!j.perluToken;
     if(!j.modeTerbuka&&!j.perluToken)$('lPin').classList.add('full');
     if(!j.buka)pesan($('pesanMasuk'),'Remedial belum dibuka atau sudah ditutup oleh guru. Siswa yang sedang mengerjakan tetap dapat melanjutkan.','info');
@@ -401,6 +413,39 @@ function muatInfo(){
   });
 }
 $('iAbsen').addEventListener('input',function(){this.value=this.value.replace(/\D/g,'');});
+/* ---------- LAYAR PENUH ----------
+   WAJIB_LAYAR_PENUH = YA (sheet Pengaturan): siswa hanya bisa masuk bila halaman dalam layar penuh.
+   Di Safe Exam Browser dilewati (SEB sudah layar penuh). */
+function sedangPenuh(){
+  if(document.fullscreenElement||document.webkitFullscreenElement)return true;
+  try{if(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches)return true;}catch(e){}
+  return window.innerWidth>=screen.width-2&&window.innerHeight>=screen.height-2;   /* F11 */
+}
+function dukungPenuh(){var d=document.documentElement;return !!(d.requestFullscreen||d.webkitRequestFullscreen);}
+function bukaPenuh(){   /* harus dipanggil langsung dari klik/ketukan */
+  if(DI_SEB||sedangPenuh())return Promise.resolve();
+  var d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;
+  if(!f)return Promise.reject(new Error('tidak didukung'));
+  try{var r=f.call(d,{navigationUI:'hide'});return (r&&r.then?r:new Promise(function(t){setTimeout(t,300);})).then(function(){if(!sedangPenuh())throw new Error('gagal');});}
+  catch(e){return Promise.reject(e);}
+}
+var PESAN_PENUH='Remedial hanya bisa dikerjakan dalam layar penuh, tetapi layar penuh tidak bisa dibuka di peramban ini. Pakai Chrome/Edge/Firefox di laptop atau ponsel Android, atau tekan F11 lalu coba lagi.';
+function wajibPenuh(){return S.layarPenuh&&!DI_SEB&&S.sesi&&!S.selesai&&!S.kirim&&!$('vKuis').hidden;}
+function cekPenuh(){
+  if(!wajibPenuh()||sedangPenuh()){$('layarGate').hidden=true;if(S.terkunci||!$('layarKunci').hidden)return;$('vKuis').inert=false;$('vKuis').removeAttribute('aria-hidden');return;}
+  if(S.terkunci)return;                              /* kode pembuka akan membuka layar penuh lagi */
+  if(S.kunciOtomatis&&pemicu('layar'))return;
+  $('vKuis').inert=true;$('vKuis').setAttribute('aria-hidden','true');$('gPesan').hidden=true;$('layarGate').hidden=false;
+}
+['fullscreenchange','webkitfullscreenchange'].forEach(function(n){document.addEventListener(n,function(){
+  S.w0=window.innerWidth;S.h0=window.innerHeight;
+  if(sedangPenuh())S.siapKunci=Math.max(S.siapKunci,Date.now()+1200);   /* perubahan ukuran karena masuk layar penuh */
+  setTimeout(cekPenuh,150);
+});});
+$('gBuka').onclick=function(){
+  bukaPenuh().then(function(){siapkanKunci(1500);cekPenuh();}).catch(function(){pesan($('gPesan'),PESAN_PENUH);});
+};
+
 $('fMasuk').addEventListener('submit',function(ev){
   ev.preventDefault();
   if(!INFO)return;
@@ -412,10 +457,15 @@ $('fMasuk').addEventListener('submit',function(ev){
   if(!INFO.modeTerbuka&&!d.pin)return pesan(p,'Isi PIN dari gurumu.'),$('iPin').focus();
   if(INFO.perluToken&&!d.token)return pesan(p,'Isi token.'),$('iToken').focus();
   var b=$('bMulai');b.disabled=true;b.innerHTML='<span class="spin"></span>Menyiapkan soal…';pesan(p,'');
-  api('mulai',d,40000).then(function(j){
-    if(!j.ok){pesan(p,j.pesan||'Gagal masuk.');return;}
-    mulaiKuis(j);
-  }).catch(function(){pesan(p,GAGAL_JARINGAN);}).then(function(){b.disabled=false;b.textContent='Mulai mengerjakan';});
+  var siap=INFO.layarPenuh?bukaPenuh():Promise.resolve();
+  siap.then(function(){
+    d.layarPenuh=!INFO.layarPenuh||DI_SEB||sedangPenuh();
+    return api('mulai',d,40000).then(function(j){
+      if(!j.ok){pesan(p,j.pesan||'Gagal masuk.');return;}
+      mulaiKuis(j);
+    },function(){pesan(p,GAGAL_JARINGAN);});
+  },function(){pesan(p,dukungPenuh()?'Izinkan layar penuh: tekan Mulai lagi dan jangan tekan Esc. Siswa hanya bisa masuk dalam layar penuh.':PESAN_PENUH);})
+    .then(function(){b.disabled=false;b.textContent='Mulai mengerjakan';});
 });
 
 /* ================= MENGERJAKAN ================= */
@@ -450,10 +500,11 @@ function mulaiKuis(j){
   clearInterval(S.tTimer);S.tTimer=setInterval(detak,1000);detak();
   stSimpan(j.lanjut?'Jawaban sebelumnya dipulihkan':'');
   if(j.lanjut&&dasar)S.dirty=true,jadwalSimpan(3000);
-  S.kunciOtomatis=j.kunciOtomatis===true;
+  S.kunciOtomatis=j.kunciOtomatis===true;S.layarPenuh=j.layarPenuh===true;
   siapkanKunci(2000);
   if(S.kunciOtomatis&&(j.terkunci||LS.get('kunci:'+nonce())))kunciLayar(j.terkunci?null:'ulang');
   else{S.terkunci=false;LS.del('kunci:'+nonce());}
+  cekPenuh();
 }
 function nonce(){return String(S.sesi||'').split('.')[0];}
 function status(i){
@@ -592,7 +643,7 @@ function kunciLayar(alasan){
   $('vKuis').inert=true;$('vKuis').setAttribute('aria-hidden','true');
   $('layarKunci').hidden=false;$('kPesan').hidden=true;$('kKode').value='';
   $('kIsi').innerHTML=S.demo?'Pratinjau kunci otomatis. Ketik kode contoh <b>0000</b> untuk membuka.':
-    'Kamu keluar dari halaman remedial, berpindah tab, atau mengubah ukuran jendela. Panggil gurumu untuk meminta <b>kode pembuka</b>.';
+    'Kamu keluar dari halaman remedial, keluar dari layar penuh, berpindah tab, atau mengubah ukuran jendela. Panggil gurumu untuk meminta <b>kode pembuka</b>.';
   detak();
   setTimeout(function(){try{$('kKode').focus({preventScroll:true});}catch(e){}},50);
   if(alasan&&!S.demo){
@@ -607,11 +658,13 @@ function lepasKunci(){
   S.terkunci=false;LS.del('kunci:'+nonce());
   $('layarKunci').hidden=true;$('vKuis').inert=false;$('vKuis').removeAttribute('aria-hidden');
   siapkanKunci(1500);
+  setTimeout(cekPenuh,400);
 }
 $('kForm').onsubmit=function(e){
   e.preventDefault();
   var kode=$('kKode').value.trim(),b=$('kBuka');
   if(!kode){pesan($('kPesan'),'Ketik kode pembuka dari gurumu.');return;}
+  if(wajibPenuh()&&!sedangPenuh())bukaPenuh().catch(function(){});
   if(S.demo){if(kode==='0000')lepasKunci();else pesan($('kPesan'),'Kode salah. Kode contoh pratinjau: 0000');return;}
   b.disabled=true;b.innerHTML='<span class="spin"></span>Memeriksa…';
   api('buka',{sesi:S.sesi,kode:kode},20000).then(function(j){
@@ -688,7 +741,7 @@ function kirim(otomatis,percobaan){
     $('bUlang').onclick=function(){kirim(otomatis,0);};
   });
 }
-function tutupKunci(){$('layarKunci').hidden=true;$('vKuis').inert=false;$('vKuis').removeAttribute('aria-hidden');}
+function tutupKunci(){$('layarKunci').hidden=true;$('layarGate').hidden=true;$('vKuis').inert=false;$('vKuis').removeAttribute('aria-hidden');}
 function tampilHasil(j,catatan){
   S.selesai=true;clearInterval(S.tTimer);tutupKunci();if(S.sesi)LS.del('kunci:'+nonce());tampil('vHasil');
   var h='';

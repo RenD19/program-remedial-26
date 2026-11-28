@@ -57,6 +57,10 @@
      halaman tidak membukanya. Guru memberikan KODE_BUKA (sheet Pengaturan) untuk membuka.
    - Jawaban yang diubah selama terkunci tidak disimpan. Riwayat penguncian tercatat di
      kolom catatan sheet Skor.
+   - WAJIB_LAYAR_PENUH = YA: siswa hanya bisa masuk bila halaman dalam layar penuh (tombol Mulai
+     membuka layar penuh). Keluar dari layar penuh saat mengerjakan → layar terkunci. Di Safe Exam
+     Browser pemeriksaan ini dilewati karena SEB sudah layar penuh. iPhone (Safari) tidak mendukung
+     layar penuh untuk halaman web; siswa ber-iPhone memakai perangkat lain atau guru mengisi TIDAK.
    - Memperbarui dari versi sebelumnya: tempel kode ini, jalankan  siapkan  sekali (menambah
      kolom & pengaturan baru), deploy versi baru, lalu menu "Bangun soal dari Parameter".
 
