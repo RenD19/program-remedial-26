@@ -13,11 +13,11 @@ var HDR={
   'Parameter':['ujian','nomor','paket','template','p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p11','p12','status'],
   'Soal':['id','ujian','nomor','paket','kesulitan','materi','indikator','tipe','soal','opsi_A','opsi_B','opsi_C','opsi_D','opsi_E','kunci','bobot','aktif','sumber','pembahasan'],
   'Siswa':['kelas','absen','nama','pin','ujian'],
-  'Sesi':['nonce','kelas','absen','nama','ujian','kombinasi','mulai_ms','batas_ms','status','susunan_json','simpanan_json','simpan_ms','nilai','mulai','lanjut','pindah_tab','hasil_json'],
+  'Sesi':['nonce','kelas','absen','nama','ujian','kombinasi','mulai_ms','batas_ms','status','susunan_json','simpanan_json','simpan_ms','nilai','mulai','lanjut','pindah_tab','hasil_json','terkunci','jumlah_kunci','riwayat_kunci'],
   'Skor':['waktu','kelas','absen','nama','ujian','kombinasi','nilai','nilai_akhir','skor','maks','soal_benar_penuh','jumlah_soal','per_materi','durasi_menit','pindah_tab','catatan','nonce'],
   'Jawaban':['nonce','waktu','kelas','absen','nama','ujian','kombinasi','nilai','jawaban_json','skor_json']
 };
-var CS={nonce:0,kelas:1,absen:2,nama:3,ujian:4,komb:5,mulai:6,batas:7,status:8,susunan:9,simpanan:10,simpanMs:11,nilai:12,teks:13,lanjut:14,tab:15,hasil:16};
+var CS={nonce:0,kelas:1,absen:2,nama:3,ujian:4,komb:5,mulai:6,batas:7,status:8,susunan:9,simpanan:10,simpanMs:11,nilai:12,teks:13,lanjut:14,tab:15,hasil:16,kunci:17,jmlKunci:18,riwKunci:19};
 var KS={waktu:0,kelas:1,absen:2,nama:3,ujian:4,komb:5,nilai:6,akhir:7,materi:12,catatan:15,nonce:16};
 var KQ={id:0,ujian:1,nomor:2,paket:3,kesulitan:4,materi:5,indikator:6,tipe:7,soal:8,opsi:9,kunci:14,bobot:15,aktif:16,sumber:17,bahas:18};
 var ATUR_AWAL=[
@@ -32,7 +32,9 @@ var ATUR_AWAL=[
   ['TAMPILKAN_NILAI','YA','YA = siswa melihat nilainya setelah mengirim'],
   ['KKTP','75','Batas ketuntasan'],
   ['NILAI_MAKS','','Nilai akhir remedial paling tinggi (mis. 75). Kosong = tidak dibatasi'],
-  ['KELAS_ANALISIS','','Kelas untuk Analisis Butir, mis. X-1, XI-2. Kosong = semua kelas']
+  ['KELAS_ANALISIS','','Kelas untuk Analisis Butir, mis. X-1, XI-2. Kosong = semua kelas'],
+  ['KUNCI_OTOMATIS','YA','YA = layar siswa terkunci bila keluar/minimize/pindah tab/mengubah ukuran jendela; dibuka dengan KODE_BUKA'],
+  ['KODE_BUKA','','Kode pembuka layar terkunci. Diberikan guru kepada siswa yang terkunci. Boleh diganti kapan saja (berlaku seketika).']
 ];
 
 /* ==========================  UTILITAS  ========================== */
@@ -87,6 +89,8 @@ function atur(){
     tampilNilai:m.TAMPILKAN_NILAI==null?true:ya(m.TAMPILKAN_NILAI),
     kktp:des('KKTP')==null?75:des('KKTP'),
     nilaiMaks:des('NILAI_MAKS'),
+    kunciOtomatis:m.KUNCI_OTOMATIS==null?true:ya(m.KUNCI_OTOMATIS),
+    kodeBuka:(m.KODE_BUKA||'').toUpperCase(),
     kelasAnalisis:(m.KELAS_ANALISIS||'').split(/[,;]/).map(norm).filter(String)
   };
 }
@@ -171,6 +175,7 @@ function onOpen(){
     .addItem('Bangun soal dari Parameter','bangunSoal')
     .addItem('Periksa bank soal','periksaBank')
     .addItem('Buat token baru','tokenBaru')
+    .addItem('Buat kode pembuka baru','kodeBukaBaru')
     .addSeparator()
     .addItem('Aktifkan pembaruan otomatis (tiap 5 menit)','aktifkanOtomatis')
     .addItem('Matikan pembaruan otomatis','matikanOtomatis')
@@ -184,7 +189,7 @@ function siapkan(diam){
   var book=ss();
   Object.keys(HDR).concat([SH.rekap,SH.analisis,SH.panduan]).forEach(function(nama){
     var sh=book.getSheetByName(nama)||book.insertSheet(nama),h=HDR[nama];
-    if(h&&sh.getLastRow()===0){
+    if(h&&(sh.getLastRow()===0||sh.getLastColumn()<h.length)){   /* juga melengkapi kolom baru pada sheet lama */
       sh.getRange(1,1,1,h.length).setValues([h]).setFontWeight('bold');
       sh.setFrozenRows(1);
     }
@@ -193,7 +198,7 @@ function siapkan(diam){
   at.getRange('B:B').setNumberFormat('@');
   var ada={};
   if(at.getLastRow()>1)at.getRange(2,1,at.getLastRow()-1,1).getValues().forEach(function(r){ada[teks(r[0]).toUpperCase()]=1;});
-  var baru=ATUR_AWAL.filter(function(r){return !ada[r[0]];}).map(function(r){return r[0]==='TOKEN'?[r[0],tokenAcak(),r[2]]:r.slice();});
+  var baru=ATUR_AWAL.filter(function(r){return !ada[r[0]];}).map(function(r){return r[0]==='TOKEN'?[r[0],tokenAcak(),r[2]]:r[0]==='KODE_BUKA'?[r[0],kodeAcak(),r[2]]:r.slice();});
   if(baru.length)at.getRange(at.getLastRow()+1,1,baru.length,3).setValues(baru);
   at.setColumnWidth(1,170);at.setColumnWidth(2,220);at.setColumnWidth(3,560);
 
@@ -284,6 +289,12 @@ function periksaBank(diam){
   if(diam===true)return pesan;
   lapor(pesan);
 }
+function kodeAcak(){var s='';for(var i=0;i<6;i++)s+=Math.floor(Math.random()*10);return s;}
+function kodeBukaBaru(){
+  var at=lembar(SH.atur),v=at.getLastRow()<2?[]:at.getRange(2,1,at.getLastRow()-1,1).getValues(),t=kodeAcak();
+  for(var i=0;i<v.length;i++)if(teks(v[i][0]).toUpperCase()==='KODE_BUKA'){at.getRange(i+2,2).setValue(t);lapor('Kode pembuka baru: '+t+'\nKode lama tidak berlaku lagi.');return;}
+  at.appendRow(['KODE_BUKA',t,'Kode pembuka layar terkunci']);lapor('Kode pembuka baru: '+t);
+}
 function tokenBaru(){
   var at=lembar(SH.atur),v=at.getLastRow()<2?[]:at.getRange(2,1,at.getLastRow()-1,1).getValues(),t=tokenAcak();
   for(var i=0;i<v.length;i++)if(teks(v[i][0]).toUpperCase()==='TOKEN'){at.getRange(i+2,2).setValue(t);lapor('Token baru: '+t+'\nSiswa yang sedang mengerjakan tidak terpengaruh.');return;}
@@ -318,7 +329,7 @@ function doPost(e){
     var req;
     try{req=JSON.parse(raw);}catch(x){throw gagal('format','Permintaan tidak valid.');}
     if(!req||typeof req!=='object')throw gagal('format','Permintaan tidak valid.');
-    var f={info:aksiInfo,mulai:aksiMulai,lanjut:aksiLanjut,simpan:aksiSimpan,kirim:aksiKirim}[req.action];
+    var f={info:aksiInfo,mulai:aksiMulai,lanjut:aksiLanjut,simpan:aksiSimpan,kirim:aksiKirim,kunci:aksiKunci,buka:aksiBuka}[req.action];
     if(!f)throw gagal('aksi','Aksi tidak dikenal.');
     out=f(req);
   }catch(err){
@@ -382,7 +393,8 @@ function paketSesi(row,lanjut){
   try{simp=row[CS.simpanan]?JSON.parse(row[CS.simpanan]):null;}catch(x){simp=null;}
   return {ok:true,sesi:row[CS.nonce]+'.'+tanda(String(row[CS.nonce])),nama:String(row[CS.nama]),kelas:String(row[CS.kelas]),absen:Number(row[CS.absen]),ujian:String(row[CS.ujian]),
     sisaDetik:sisaDetik(row),durasi:Math.round((Number(row[CS.batas])-Number(row[CS.mulai]))/60000),
-    soal:soalKlien(sus,bk.peta),simpanan:simp,pindahTab:Number(row[CS.tab]||0),lanjut:!!lanjut};
+    soal:soalKlien(sus,bk.peta),simpanan:simp,pindahTab:Number(row[CS.tab]||0),lanjut:!!lanjut,
+    kunciOtomatis:atur().kunciOtomatis,terkunci:Number(row[CS.kunci]||0)===1};
 }
 
 /* Kombinasi paket per nomor: paket yang paling jarang dipakai di kelas itu didahulukan (acak bila seri),
@@ -459,7 +471,7 @@ function aksiMulai(req){
       return {id:b.id,p:p};
     });
     var nonce=Utilities.getUuid();
-    var baru=[nonce,kelas,absen,nama,ujian,komb,now,now+a.durasi*60000,'mulai',JSON.stringify(susunan),'','','',tanggal(now),0,0,''];
+    var baru=[nonce,kelas,absen,nama,ujian,komb,now,now+a.durasi*60000,'mulai',JSON.stringify(susunan),'','','',tanggal(now),0,0,'',0,0,''];
     sh.appendRow(baru);
     PropertiesService.getScriptProperties().setProperty('SESI_TERBUKA','1');
     return paketSesi(baru,false);
@@ -473,6 +485,36 @@ function aksiLanjut(req){
   if(Number(row[CS.batas])+KONFIG.TOLERANSI_MENIT*60000<agora())return {ok:true,habis:true,simpanan:row[CS.simpanan]?JSON.parse(row[CS.simpanan]):null};
   var j=Number(row[CS.lanjut]||0)+1;row[CS.lanjut]=j;s.sh.getRange(s.baris,CS.lanjut+1).setValue(j);
   return paketSesi(row,true);
+}
+
+/* ---------- kunci otomatis: layar dikunci di server; hanya KODE_BUKA yang membukanya ---------- */
+function aksiKunci(req){
+  var lock=LockService.getScriptLock();lock.waitLock(25000);
+  try{
+    var s=bukaSesi(req.sesi),row=s.row,now=agora();
+    if(String(row[CS.status])!=='mulai')return {ok:true,selesai:String(row[CS.status])==='selesai'};
+    if(now>Number(row[CS.batas])+KONFIG.TOLERANSI_MENIT*60000)return {ok:true,habis:true};
+    var alasan={tab:'pindah tab/minimize',fokus:'keluar jendela',ukuran:'ubah ukuran jendela'}[req.alasan]||'lainnya';
+    var menit=Math.max(0,Math.floor((now-Number(row[CS.mulai]))/60000));
+    if(Number(row[CS.kunci]||0)!==1){
+      /* jawaban terakhir sebelum terkunci disimpan */
+      var soal=soalKlien(JSON.parse(row[CS.susunan]),bacaBank().peta);
+      if(Array.isArray(req.jawaban))s.sh.getRange(s.baris,CS.simpanan+1,1,2).setValues([[JSON.stringify(bersihkan(req.jawaban,soal)),now]]);
+      var riw=String(row[CS.riwKunci]||'');riw=(riw?riw+'; ':'')+'menit '+menit+' '+alasan;
+      s.sh.getRange(s.baris,CS.kunci+1,1,3).setValues([[1,Number(row[CS.jmlKunci]||0)+1,riw.slice(0,2000)]]);
+    }
+    return {ok:true,terkunci:true};
+  }finally{lock.releaseLock();}
+}
+function aksiBuka(req){
+  var s=bukaSesi(req.sesi),row=s.row,a=atur();
+  if(Number(row[CS.kunci]||0)!==1)return {ok:true};
+  var cache=CacheService.getScriptCache(),k='buka:'+row[CS.nonce],n=Number(cache.get(k)||0);
+  if(n>=KONFIG.MAKS_SALAH_PIN)throw gagal('kunci','Terlalu banyak kode salah. Tunggu '+KONFIG.KUNCI_MENIT+' menit atau panggil gurumu.');
+  if(!a.kodeBuka||!sama(teks(req.kode).toUpperCase(),a.kodeBuka)){cache.put(k,String(n+1),KONFIG.KUNCI_MENIT*60);throw gagal('kode','Kode pembuka salah. Minta kode kepada gurumu.');}
+  cache.remove(k);
+  s.sh.getRange(s.baris,CS.kunci+1).setValue(0);
+  return {ok:true,sisaDetik:sisaDetik(row)};
 }
 
 /* memeriksa bentuk jawaban dari peramban (indeks tampilan) */
@@ -498,6 +540,7 @@ function aksiSimpan(req){
   if(String(row[CS.status])==='selesai')return {ok:true,selesai:true};
   if(String(row[CS.status])!=='mulai')throw gagal('sesi','Sesi ini sudah dibatalkan guru.');
   if(now>Number(row[CS.batas])+KONFIG.TOLERANSI_MENIT*60000)return {ok:true,habis:true,sisaDetik:0};
+  if(Number(row[CS.kunci]||0)===1)return {ok:true,terkunci:true,sisaDetik:sisaDetik(row)};   /* jawaban tidak berubah selama terkunci */
   var soal=soalKlien(JSON.parse(row[CS.susunan]),bacaBank().peta);
   var jw=bersihkan(req.jawaban,soal),tab=Math.max(Number(row[CS.tab]||0),Math.min(9999,parseInt(req.pindahTab,10)||0));
   s.sh.getRange(s.baris,CS.simpanan+1,1,2).setValues([[JSON.stringify(jw),now]]);
@@ -563,6 +606,7 @@ function selesaikan(sh,baris,row,jw,catatan,now){
   var lanjut=Number(row[CS.lanjut]||0),tab=Number(row[CS.tab]||0),cat=catatan.slice();
   if(lanjut>0)cat.push('dibuka ulang '+lanjut+'x');
   if(tab>0)cat.push('keluar halaman '+tab+'x');
+  if(Number(row[CS.jmlKunci]||0)>0)cat.push('terkunci '+row[CS.jmlKunci]+'x ('+String(row[CS.riwKunci]||'').slice(0,200)+')');
   var akhir=a.nilaiMaks!=null?Math.min(h.nilai,a.nilaiMaks):h.nilai;
   var hasil={ok:true,tampil:a.tampilNilai,nama:String(row[CS.nama])};
   if(a.tampilNilai){hasil.nilai=h.nilai;hasil.penuh=h.penuh;hasil.jumlah=h.jumlah;hasil.perMateri=h.perMateri;hasil.kktp=a.kktp;}
@@ -589,7 +633,10 @@ function aksiKirim(req){
       var simp=null;try{simp=row[CS.simpanan]?JSON.parse(row[CS.simpanan]):null;}catch(x){}
       jw=bersihkan(simp,soal);cat.push('terlambat dikirim; dinilai dari simpanan otomatis terakhir');
     }else{
-      jw=bersihkan(req.jawaban,soal);
+      if(Number(row[CS.kunci]||0)===1){
+        var sk=null;try{sk=row[CS.simpanan]?JSON.parse(row[CS.simpanan]):null;}catch(x){}
+        jw=bersihkan(sk,soal);cat.push('dikirim saat terkunci; dinilai dari jawaban saat layar terkunci');
+      }else jw=bersihkan(req.jawaban,soal);
       if(req.otomatis)cat.push('dikirim otomatis saat waktu habis');
     }
     return selesaikan(s.sh,s.baris,row,jw,cat,now);

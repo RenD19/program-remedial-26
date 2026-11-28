@@ -8,4 +8,9 @@ Web app remedial ASTS (Kelas X: bentuk pangkat & akar, Kelas XI: barisan & deret
 
 Angka paket soal (`Bank Soal.gs`) dan data siswa **tidak** disimpan di repositori ini; keduanya hanya ada di Google Sheet guru. Paket baru ditambah di sheet *Parameter* dengan mengubah angka, lalu menu *Remedial ASTS → Bangun soal dari Parameter*.
 
+Fitur tambahan:
+
+- **Rumus LaTeX.** Teks soal memakai LaTeX di antara `$…$` (mis. `$\frac{a^{2}}{\sqrt{3}}$`) dan ditampilkan dengan KaTeX dari cdnjs. Bila KaTeX gagal dimuat, halaman memakai penampil sederhana bawaan.
+- **Kunci otomatis.** Bila `KUNCI_OTOMATIS = YA` (sheet *Pengaturan*), layar siswa terkunci saat pindah tab, minimize, keluar jendela, atau mengubah ukuran jendela. Status terkunci disimpan di server dan hanya dibuka dengan `KODE_BUKA` dari sheet *Pengaturan* (diperiksa server, maks. 5 kali salah per 10 menit).
+
 Petunjuk pemasangan ada di bagian atas `Code remedial.gs`.

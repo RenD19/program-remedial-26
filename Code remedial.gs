@@ -51,7 +51,17 @@
      (bentuk akar dibandingkan sebagai koefisien dan bilangan di dalam akar).
    - Nilai = 100 × Σ(skor × bobot) ÷ Σ bobot. Nilai akhir = min(nilai, NILAI_MAKS).
 
+   KUNCI OTOMATIS (Pengaturan KUNCI_OTOMATIS = YA)
+   - Layar siswa terkunci bila siswa pindah tab, minimize, keluar dari jendela, atau mengubah
+     ukuran jendela. Status terkunci disimpan di server (sheet Sesi), jadi memuat ulang
+     halaman tidak membukanya. Guru memberikan KODE_BUKA (sheet Pengaturan) untuk membuka.
+   - Jawaban yang diubah selama terkunci tidak disimpan. Riwayat penguncian tercatat di
+     kolom catatan sheet Skor.
+   - Memperbarui dari versi sebelumnya: tempel kode ini, jalankan  siapkan  sekali (menambah
+     kolom & pengaturan baru), deploy versi baru, lalu menu "Bangun soal dari Parameter".
+
    SAFE EXAM BROWSER: sama seperti kuis bunga (jalur formulir; uji dengan ?kirim=form).
+   Rumus ditampilkan dengan KaTeX dari cdnjs: di filter URL SEB izinkan juga cdnjs.cloudflare.com/*.
    ========================================================================== */
 /* ==========================  GENERATOR SOAL SETARA  ==========================
    Setiap baris sheet "Parameter" = satu paket untuk satu nomor soal.
@@ -59,8 +69,8 @@
    Menu Remedial ASTS → "Bangun soal dari Parameter" mengubah angka-angka itu menjadi soal
    lengkap (teks, pilihan, kunci, pembahasan) di sheet "Soal". Kunci DIHITUNG oleh server,
    jadi guru cukup mengganti angka.
-   Penulisan rumus di teks soal (ditampilkan rapi di halaman siswa):
-     \frac{a}{b}  pecahan      \sqrt{x}  akar      x^{2}  pangkat      U_{n}  indeks
+   Penulisan rumus di teks soal: LaTeX di antara tanda $ … $ (ditampilkan dengan KaTeX), mis.
+     $\frac{a}{b}$ pecahan   $\sqrt{x}$ akar   $x^{2}$ pangkat   $U_{n}$ indeks   $2{,}5$ desimal
    ========================================================================== */
 
 var MINUS='−';
@@ -135,6 +145,11 @@ function pgUrut(daftar,benar){
   for(var i=0;i<daftar.length;i++)if(daftar[i].t===benar)return {opsi:opsi,kunci:'ABCDE'.charAt(i)};
   throw new Error('kunci tidak ditemukan');
 }
+/* M(x): bungkus rumus untuk LaTeX ($…$); simbol Unicode diubah ke perintah LaTeX */
+function M(x){
+  return '$'+String(x).replace(/·/g,'\\cdot ').replace(/×/g,'\\times ').replace(/÷/g,'\\div ').replace(/−/g,'-')
+    .replace(/…/g,'\\ldots ').replace(/≈/g,'\\approx ').replace(/(\d),(?=\d)/g,'$1{,}').replace(/(\d)\.(?=\d{3})/g,'$1{.}')+'$';
+}
 function bsKunci(arr){return arr.map(function(b){return b?'B':'S';}).join(',');}
 
 var TEMPLATE={
@@ -151,9 +166,9 @@ PANGKAT_SIFAT:{
     var e=x+y-z-w;
     if(e===0)throw new Error('hasil pangkat 0; ubah pangkatnya');
     if(Math.pow(a,Math.abs(2*e))>1e7)throw new Error('hasil terlalu besar; kecilkan pangkatnya');
-    var cal=[e,-e,2*e,-2*e,0].map(function(k){return {v:Math.pow(a,k),t:pangkatTeks(a,k)};});
-    var r=pgUrut(cal,pangkatTeks(a,e));
-    return {soal:'Jika a merupakan banyak ayat pada Surah '+gTeks(p[0])+', nilai dari\n\\frac{a^{'+sgn(x)+'} · a^{'+sgn(y)+'}}{a^{'+sgn(z)+'} · a^{'+sgn(w)+'}} = …',
+    var cal=[e,-e,2*e,-2*e,0].map(function(k){return {v:Math.pow(a,k),t:M(pangkatTeks(a,k))};});
+    var r=pgUrut(cal,M(pangkatTeks(a,e)));
+    return {soal:'Jika '+M('a')+' merupakan banyak ayat pada Surah '+gTeks(p[0])+', nilai dari\n'+M('\\frac{a^{'+sgn(x)+'} · a^{'+sgn(y)+'}}{a^{'+sgn(z)+'} · a^{'+sgn(w)+'}} = …'),
       opsi:r.opsi,kunci:r.kunci,
       bahas:'a = '+a+'. Pangkat hasil = ('+sgn(x)+') + ('+sgn(y)+') − ('+sgn(z)+') − ('+sgn(w)+') = '+sgn(e)+', jadi nilainya a^{'+sgn(e)+'} = '+pangkatTeks(a,e)+'.'};
   }
@@ -178,11 +193,11 @@ BAKU_OPERASI:{
     var q=num/den;while(q%10===0){q/=10;ex++;}
     var dg=String(q),n=ex+dg.length-1,c=dg.charAt(0)+(dg.length>1?','+dg.slice(1):'');
     if(dg.length>3)throw new Error('mantissa hasil terlalu panjang ('+c+'); pilih angka lain');
-    function bentuk(k){return k===0?c:c+' × 10^{'+sgn(k)+'}';}
+    function bentuk(k){return M(k===0?c:c+' × 10^{'+sgn(k)+'}');}
     var cal=[-2,-1,0,1,2].map(function(d){return {v:n+d,t:bentuk(n+d)};});
     var r=pgUrut(cal,bentuk(n));
     var t=[p[0],p[1],p[2]].map(function(s){return gTeks(s).replace('.',',');});
-    return {soal:'Hasil dari '+t[0]+' × '+t[1]+' ÷ ('+t[2]+')^{2} dalam bentuk baku adalah …',opsi:r.opsi,kunci:r.kunci,
+    return {soal:'Hasil dari '+M(t[0]+' × '+t[1]+' ÷ ('+t[2]+')^{2}')+' dalam bentuk baku adalah …',opsi:r.opsi,kunci:r.kunci,
       bahas:'Tulis dalam bentuk baku lalu pakai sifat a^{m} × a^{n} = a^{m+n}, a^{m} ÷ a^{n} = a^{m−n}, (a^{m})^{n} = a^{mn}. Hasil: '+bentuk(n)+'.'};
   }
 },
@@ -197,7 +212,7 @@ BAKU_JODOH:{
       var L=gTeks(p[3*i]),m=gTeks(p[3*i+1]).replace('.',','),e=gBulat(p[3*i+2],'p'+(3*i+3));
       if(L.indexOf('{}')<0)throw new Error('p'+(3*i+1)+' harus memuat {} sebagai tempat bilangan');
       var baku=(m==='1'?'':m+' × ')+'10^{'+sgn(e)+'}';
-      kiri.push(L.replace('{}',baku));
+      kiri.push(L.replace('{}',M(baku)));
       var hasil;
       if(i<3)hasil=desimalBaku(m,e);
       else{
@@ -205,9 +220,10 @@ BAKU_JODOH:{
         if(Math.abs(d*v-1)>1e-9)throw new Error('bilangan ke-4 harus sama dengan 1/n untuk suatu bilangan bulat n');
         hasil='\\frac{1}{'+d+'}';
       }
+      hasil=M(hasil);
       kanan.push(hasil);bahas.push(baku+' = '+hasil);
     }
-    var pengecoh=desimalBaku(gTeks(p[4]),gBulat(p[5],'p6')+1);
+    var pengecoh=M(desimalBaku(gTeks(p[4]),gBulat(p[5],'p6')+1));
     kanan.push(pengecoh);
     cekBeda(kanan,'Jawaban jodoh');
     return {soal:'Dalam alam semesta, terdapat berbagai ukuran yang sangat kecil hingga yang sangat besar. Jodohkan setiap ukuran dalam bentuk baku berikut dengan bentuk desimal atau pecahannya!',
@@ -223,7 +239,7 @@ AKAR_SEDERHANA:{
     var n=gBulat(p[0],'p1'),s=akar(n);
     if(s.k===1)throw new Error(n+' tidak dapat disederhanakan; pilih bilangan dengan faktor kuadrat');
     if(s.m===1)throw new Error(n+' bilangan kuadrat sempurna; pilih bilangan lain');
-    return {soal:'Bentuk paling sederhana dari \\sqrt{'+n+'} adalah …',isian:polosAkar(s.k,s.m),
+    return {soal:'Bentuk paling sederhana dari '+M('\\sqrt{'+n+'}')+' adalah …',isian:polosAkar(s.k,s.m),
       bahas:'\\sqrt{'+n+'} = \\sqrt{'+(s.k*s.k)+' × '+s.m+'} = '+fAkar(s.k,s.m)};
   }
 },
@@ -237,7 +253,7 @@ AKAR_OPERASI:{
     if(m<2||!bebasKuadrat(m))throw new Error('p1 harus bilangan bebas kuadrat ≥ 2 (mis. 2, 3, 5, 6, 7)');
     if(a<2||b<2||c<2)throw new Error('koefisien minimal 2');
     var h=a-b+c;if(h<2)throw new Error('hasil koefisien harus ≥ 2');
-    return {soal:'Tentukan bentuk akar paling sederhana dari hasil operasi berikut!\n\\sqrt{'+(a*a*m)+'} − \\sqrt{'+(b*b*m)+'} + \\sqrt{'+(c*c*m)+'} = …',
+    return {soal:'Tentukan bentuk akar paling sederhana dari hasil operasi berikut!\n'+M('\\sqrt{'+(a*a*m)+'} − \\sqrt{'+(b*b*m)+'} + \\sqrt{'+(c*c*m)+'} = …'),
       isian:polosAkar(h,m),bahas:fAkar(a,m)+' − '+fAkar(b,m)+' + '+fAkar(c,m)+' = '+fAkar(h,m)};
   }
 },
@@ -258,6 +274,7 @@ AKAR_JODOH:{
     var j4=fAkar(h,F)+' − '+fAkar(h,G);
     var kiri=['\\sqrt{'+P+'} × \\sqrt{'+Q+'}','\\frac{\\sqrt{'+R+'}}{\\sqrt{'+S+'}}','\\frac{'+C+'}{\\sqrt{'+D+'}}','\\frac{'+E+'}{\\sqrt{'+F+'} + \\sqrt{'+G+'}}'];
     var kanan=[fAkar(s1.k,s1.m),fAkar(s2.k,s2.m),fAkar(C/D,D),j4,fAkar(h,F)+' + '+fAkar(h,G)];
+    kiri=kiri.map(M);kanan=kanan.map(M);
     cekBeda(kanan,'Jawaban jodoh');
     return {soal:'Pasangkan setiap ekspresi di bawah dengan bentuk lain yang nilainya sama!',kiri:kiri,kanan:kanan,
       bahas:kiri.map(function(k,i){return k+' = '+kanan[i];}).join('; ')};
@@ -279,12 +296,12 @@ SUHU_AKAR:{
     }
     var x=nilai(-k*r),y=nilai(-k*Math.sqrt(m));
     if(x[0]!==y[0]||x[1]!==y[1]||x[2]!==y[2]||x[3]<5e-6)throw new Error('bacaan alat terlalu dekat satu sama lain; jarakkan minimal 0,00001');
-    var fr='−\\frac{'+c+'}{\\sqrt{'+m+'}}';
+    var fr=M('−\\frac{'+c+'}{\\sqrt{'+m+'}}');
     function bacaan(t){return gTeks(t).replace(/^-/,MINUS).replace('.',',');}
     return {soal:'Sebuah perusahaan pengekspor buah menggunakan ruang pendingin untuk menjaga kesegaran buah selama pengiriman jalur laut. Suhu ruangan harus dijaga pada batas yang presisi.\n'+
       'Teknisi menetapkan bahwa suhu optimal ruang pendingin tersebut tepat '+fr+' °C. Untuk memantau suhu, dipasang tiga alat ukur digital di titik yang sama. Saat suhu ruangan tepat bernilai optimal, ketiga alat menampilkan:\n'+
       '| Alat ukur | A | B | C\n| Bacaan | '+bacaan(p[3])+' °C | '+bacaan(p[4])+' °C | '+bacaan(p[5])+' °C\n'+
-      'Diketahui \\sqrt{'+m+'} ≈ '+rb(r)+'. Membagi '+fr+' secara langsung amatlah sulit. Ingatlah QS. Al-Insyirah: "Sesungguhnya beserta kesulitan ada kemudahan."\nTentukan Benar atau Salah setiap pernyataan berikut.',
+      'Diketahui '+M('\\sqrt{'+m+'} ≈ '+rb(r))+'. Membagi '+fr+' secara langsung amatlah sulit. Ingatlah QS. Al-Insyirah: "Sesungguhnya beserta kesulitan ada kemudahan."\nTentukan Benar atau Salah setiap pernyataan berikut.',
       opsi:['Suhu optimal sebenarnya lebih rendah daripada angka yang ditampilkan alat ukur A.','Alat ukur C menampilkan nilai yang paling akurat.','Pembacaan alat ukur B kurang akurat dibandingkan alat ukur A.'],
       kunci:bsKunci(x.slice(0,3)),
       bahas:fr+' = '+fAkar(-k,1).replace('-',MINUS)+'\\sqrt{'+m+'} ≈ '+rb(+(-k*r).toFixed(6))+'.'};
@@ -306,9 +323,9 @@ BARISAN_ARIT:{
       return c===0?MINUS+bn:sgn(c)+' − '+bn;
     }
     var B=Math.abs(b),deret=[0,1,2,3,4].map(function(i){return sgn(a+i*b);}).join(', ');
-    var opsi=[lin(b,a-b),lin(b,a),sgn(a)+' · '+B+'^{n}',sgn(a)+'n · '+B+'^{n}',B+' · '+(a<0?'('+sgn(a)+')':a)+'^{n}'];
+    var opsi=[lin(b,a-b),lin(b,a),sgn(a)+' · '+B+'^{n}',sgn(a)+'n · '+B+'^{n}',B+' · '+(a<0?'('+sgn(a)+')':a)+'^{n}'].map(M);
     cekBeda(opsi,'Pilihan');
-    return {soal:'Perhatikan barisan berikut!\n'+deret+', …\nRumus suku ke-n (U_{n}) yang mewakili barisan di atas adalah …',opsi:opsi,kunci:'A',
+    return {soal:'Perhatikan barisan berikut!\n'+deret+', …\nRumus suku ke-'+M('n')+' ('+M('U_{n}')+') yang mewakili barisan di atas adalah …',opsi:opsi,kunci:'A',
       bahas:'a = '+sgn(a)+', b = '+sgn(b)+'. U_{n} = a + (n − 1)b = '+lin(b,a-b)+'.'};
   }
 },
@@ -323,9 +340,9 @@ BARISAN_GEO:{
     if(a%r!==0)throw new Error('a harus habis dibagi r');
     var c=a/r;if(c===r||c<2)throw new Error('a ÷ r harus ≥ 2 dan berbeda dari r');
     var deret=[0,1,2,3,4].map(function(i){return rb(a*Math.pow(r,i));}).join(', ');
-    var opsi=[c+' · '+r+'^{n}',a+' · '+r+'^{n}',c+'n · '+r+'^{n}',r+'n · '+c+'^{n}',r+' · '+c+'^{n}'];
+    var opsi=[c+' · '+r+'^{n}',a+' · '+r+'^{n}',c+'n · '+r+'^{n}',r+'n · '+c+'^{n}',r+' · '+c+'^{n}'].map(M);
     cekBeda(opsi,'Pilihan');
-    return {soal:'Perhatikan barisan berikut!\n'+deret+', …\nRumus suku ke-n (U_{n}) yang mewakili barisan di atas adalah …',opsi:opsi,kunci:'A',
+    return {soal:'Perhatikan barisan berikut!\n'+deret+', …\nRumus suku ke-'+M('n')+' ('+M('U_{n}')+') yang mewakili barisan di atas adalah …',opsi:opsi,kunci:'A',
       bahas:'a = '+a+', r = '+r+'. U_{n} = ar^{n−1} = '+a+' · '+r+'^{n−1} = \\frac{'+a+'}{'+r+'} · '+r+'^{n} = '+c+' · '+r+'^{n}.'};
   }
 },
@@ -341,8 +358,9 @@ DERET_JODOH:{
     if(s4>1e7)throw new Error('b^(kn) terlalu besar');
     var kiri=['U_{n} = \\frac{n}{'+P+'} − \\frac{1}{'+P+'}','U_{n} = '+Q+'n − '+Q,'U_{n} = '+R+'^{−n}','U_{n} = '+B+'^{'+(K===1?'':K)+'n}'];
     var kanan=['S_{5} = '+pecahan(10,P),'S_{5} = '+rb(10*Q),'S_{5} = '+pecahan(r5-1,r5*(R-1)),'S_{5} = '+rb(s4)];
+    kiri=kiri.map(M);kanan=kanan.map(M);
     cekBeda(kanan,'Jawaban jodoh');
-    return {soal:'Pasangkan setiap rumus suku ke-n (U_{n}) dengan jumlah lima suku pertamanya (S_{5})!',kiri:kiri,kanan:kanan,
+    return {soal:'Pasangkan setiap rumus suku ke-n ('+M('U_{n}')+') dengan jumlah lima suku pertamanya ('+M('S_{5}')+')!',kiri:kiri,kanan:kanan,
       bahas:kiri.map(function(k,i){return k+' → '+kanan[i];}).join('; ')};
   }
 },
@@ -381,8 +399,8 @@ DERET_TAKHINGGA:{
     var r3=rasio(k3),S=konv(k3)?r3/(1-r3):null,klaim=Number(m[1])/(m[2]?Number(m[2]):1);
     var benar3=S!==null&&Math.abs(S-klaim)<1e-9;
     var kl=m[2]?pecahan(Number(m[1]),Number(m[2])):sgn(Number(m[1]));
-    return {soal:'Perhatikan deret geometri tak hingga berikut!\nS = \\frac{'+a+'}{'+b+'^{k}} + \\frac{'+(a*a)+'}{'+b+'^{2k}} + \\frac{'+(a*a*a)+'}{'+b+'^{3k}} + …\ndengan k bilangan bulat. Tentukan Benar atau Salah setiap pernyataan berikut.',
-      opsi:['Deret S konvergen ketika k = '+sgn(k1)+'.','Deret S divergen ketika k = '+sgn(k2)+'.','Ketika k = '+sgn(k3)+', nilai deret S = '+kl+'.'],
+    return {soal:'Perhatikan deret geometri tak hingga berikut!\n'+M('S = \\frac{'+a+'}{'+b+'^{k}} + \\frac{'+(a*a)+'}{'+b+'^{2k}} + \\frac{'+(a*a*a)+'}{'+b+'^{3k}} + …')+'\ndengan '+M('k')+' bilangan bulat. Tentukan Benar atau Salah setiap pernyataan berikut.',
+      opsi:['Deret '+M('S')+' konvergen ketika '+M('k = '+sgn(k1))+'.','Deret '+M('S')+' divergen ketika '+M('k = '+sgn(k2))+'.','Ketika '+M('k = '+sgn(k3))+', nilai deret '+M('S = '+kl)+'.'],
       kunci:bsKunci([konv(k1),!konv(k2),benar3]),
       bahas:'r = \\frac{'+a+'}{'+b+'^{k}}. Konvergen bila −1 < r < 1.'+(S!==null&&k3>=0?' Untuk k = '+k3+': S = \\frac{r}{1 − r} = '+pecahan(S3n,S3d)+'.':'')};
   }
@@ -444,11 +462,11 @@ var HDR={
   'Parameter':['ujian','nomor','paket','template','p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p11','p12','status'],
   'Soal':['id','ujian','nomor','paket','kesulitan','materi','indikator','tipe','soal','opsi_A','opsi_B','opsi_C','opsi_D','opsi_E','kunci','bobot','aktif','sumber','pembahasan'],
   'Siswa':['kelas','absen','nama','pin','ujian'],
-  'Sesi':['nonce','kelas','absen','nama','ujian','kombinasi','mulai_ms','batas_ms','status','susunan_json','simpanan_json','simpan_ms','nilai','mulai','lanjut','pindah_tab','hasil_json'],
+  'Sesi':['nonce','kelas','absen','nama','ujian','kombinasi','mulai_ms','batas_ms','status','susunan_json','simpanan_json','simpan_ms','nilai','mulai','lanjut','pindah_tab','hasil_json','terkunci','jumlah_kunci','riwayat_kunci'],
   'Skor':['waktu','kelas','absen','nama','ujian','kombinasi','nilai','nilai_akhir','skor','maks','soal_benar_penuh','jumlah_soal','per_materi','durasi_menit','pindah_tab','catatan','nonce'],
   'Jawaban':['nonce','waktu','kelas','absen','nama','ujian','kombinasi','nilai','jawaban_json','skor_json']
 };
-var CS={nonce:0,kelas:1,absen:2,nama:3,ujian:4,komb:5,mulai:6,batas:7,status:8,susunan:9,simpanan:10,simpanMs:11,nilai:12,teks:13,lanjut:14,tab:15,hasil:16};
+var CS={nonce:0,kelas:1,absen:2,nama:3,ujian:4,komb:5,mulai:6,batas:7,status:8,susunan:9,simpanan:10,simpanMs:11,nilai:12,teks:13,lanjut:14,tab:15,hasil:16,kunci:17,jmlKunci:18,riwKunci:19};
 var KS={waktu:0,kelas:1,absen:2,nama:3,ujian:4,komb:5,nilai:6,akhir:7,materi:12,catatan:15,nonce:16};
 var KQ={id:0,ujian:1,nomor:2,paket:3,kesulitan:4,materi:5,indikator:6,tipe:7,soal:8,opsi:9,kunci:14,bobot:15,aktif:16,sumber:17,bahas:18};
 var ATUR_AWAL=[
@@ -463,7 +481,9 @@ var ATUR_AWAL=[
   ['TAMPILKAN_NILAI','YA','YA = siswa melihat nilainya setelah mengirim'],
   ['KKTP','75','Batas ketuntasan'],
   ['NILAI_MAKS','','Nilai akhir remedial paling tinggi (mis. 75). Kosong = tidak dibatasi'],
-  ['KELAS_ANALISIS','','Kelas untuk Analisis Butir, mis. X-1, XI-2. Kosong = semua kelas']
+  ['KELAS_ANALISIS','','Kelas untuk Analisis Butir, mis. X-1, XI-2. Kosong = semua kelas'],
+  ['KUNCI_OTOMATIS','YA','YA = layar siswa terkunci bila keluar/minimize/pindah tab/mengubah ukuran jendela; dibuka dengan KODE_BUKA'],
+  ['KODE_BUKA','','Kode pembuka layar terkunci. Diberikan guru kepada siswa yang terkunci. Boleh diganti kapan saja (berlaku seketika).']
 ];
 
 /* ==========================  UTILITAS  ========================== */
@@ -518,6 +538,8 @@ function atur(){
     tampilNilai:m.TAMPILKAN_NILAI==null?true:ya(m.TAMPILKAN_NILAI),
     kktp:des('KKTP')==null?75:des('KKTP'),
     nilaiMaks:des('NILAI_MAKS'),
+    kunciOtomatis:m.KUNCI_OTOMATIS==null?true:ya(m.KUNCI_OTOMATIS),
+    kodeBuka:(m.KODE_BUKA||'').toUpperCase(),
     kelasAnalisis:(m.KELAS_ANALISIS||'').split(/[,;]/).map(norm).filter(String)
   };
 }
@@ -602,6 +624,7 @@ function onOpen(){
     .addItem('Bangun soal dari Parameter','bangunSoal')
     .addItem('Periksa bank soal','periksaBank')
     .addItem('Buat token baru','tokenBaru')
+    .addItem('Buat kode pembuka baru','kodeBukaBaru')
     .addSeparator()
     .addItem('Aktifkan pembaruan otomatis (tiap 5 menit)','aktifkanOtomatis')
     .addItem('Matikan pembaruan otomatis','matikanOtomatis')
@@ -615,7 +638,7 @@ function siapkan(diam){
   var book=ss();
   Object.keys(HDR).concat([SH.rekap,SH.analisis,SH.panduan]).forEach(function(nama){
     var sh=book.getSheetByName(nama)||book.insertSheet(nama),h=HDR[nama];
-    if(h&&sh.getLastRow()===0){
+    if(h&&(sh.getLastRow()===0||sh.getLastColumn()<h.length)){   /* juga melengkapi kolom baru pada sheet lama */
       sh.getRange(1,1,1,h.length).setValues([h]).setFontWeight('bold');
       sh.setFrozenRows(1);
     }
@@ -624,7 +647,7 @@ function siapkan(diam){
   at.getRange('B:B').setNumberFormat('@');
   var ada={};
   if(at.getLastRow()>1)at.getRange(2,1,at.getLastRow()-1,1).getValues().forEach(function(r){ada[teks(r[0]).toUpperCase()]=1;});
-  var baru=ATUR_AWAL.filter(function(r){return !ada[r[0]];}).map(function(r){return r[0]==='TOKEN'?[r[0],tokenAcak(),r[2]]:r.slice();});
+  var baru=ATUR_AWAL.filter(function(r){return !ada[r[0]];}).map(function(r){return r[0]==='TOKEN'?[r[0],tokenAcak(),r[2]]:r[0]==='KODE_BUKA'?[r[0],kodeAcak(),r[2]]:r.slice();});
   if(baru.length)at.getRange(at.getLastRow()+1,1,baru.length,3).setValues(baru);
   at.setColumnWidth(1,170);at.setColumnWidth(2,220);at.setColumnWidth(3,560);
 
@@ -715,6 +738,12 @@ function periksaBank(diam){
   if(diam===true)return pesan;
   lapor(pesan);
 }
+function kodeAcak(){var s='';for(var i=0;i<6;i++)s+=Math.floor(Math.random()*10);return s;}
+function kodeBukaBaru(){
+  var at=lembar(SH.atur),v=at.getLastRow()<2?[]:at.getRange(2,1,at.getLastRow()-1,1).getValues(),t=kodeAcak();
+  for(var i=0;i<v.length;i++)if(teks(v[i][0]).toUpperCase()==='KODE_BUKA'){at.getRange(i+2,2).setValue(t);lapor('Kode pembuka baru: '+t+'\nKode lama tidak berlaku lagi.');return;}
+  at.appendRow(['KODE_BUKA',t,'Kode pembuka layar terkunci']);lapor('Kode pembuka baru: '+t);
+}
 function tokenBaru(){
   var at=lembar(SH.atur),v=at.getLastRow()<2?[]:at.getRange(2,1,at.getLastRow()-1,1).getValues(),t=tokenAcak();
   for(var i=0;i<v.length;i++)if(teks(v[i][0]).toUpperCase()==='TOKEN'){at.getRange(i+2,2).setValue(t);lapor('Token baru: '+t+'\nSiswa yang sedang mengerjakan tidak terpengaruh.');return;}
@@ -749,7 +778,7 @@ function doPost(e){
     var req;
     try{req=JSON.parse(raw);}catch(x){throw gagal('format','Permintaan tidak valid.');}
     if(!req||typeof req!=='object')throw gagal('format','Permintaan tidak valid.');
-    var f={info:aksiInfo,mulai:aksiMulai,lanjut:aksiLanjut,simpan:aksiSimpan,kirim:aksiKirim}[req.action];
+    var f={info:aksiInfo,mulai:aksiMulai,lanjut:aksiLanjut,simpan:aksiSimpan,kirim:aksiKirim,kunci:aksiKunci,buka:aksiBuka}[req.action];
     if(!f)throw gagal('aksi','Aksi tidak dikenal.');
     out=f(req);
   }catch(err){
@@ -813,7 +842,8 @@ function paketSesi(row,lanjut){
   try{simp=row[CS.simpanan]?JSON.parse(row[CS.simpanan]):null;}catch(x){simp=null;}
   return {ok:true,sesi:row[CS.nonce]+'.'+tanda(String(row[CS.nonce])),nama:String(row[CS.nama]),kelas:String(row[CS.kelas]),absen:Number(row[CS.absen]),ujian:String(row[CS.ujian]),
     sisaDetik:sisaDetik(row),durasi:Math.round((Number(row[CS.batas])-Number(row[CS.mulai]))/60000),
-    soal:soalKlien(sus,bk.peta),simpanan:simp,pindahTab:Number(row[CS.tab]||0),lanjut:!!lanjut};
+    soal:soalKlien(sus,bk.peta),simpanan:simp,pindahTab:Number(row[CS.tab]||0),lanjut:!!lanjut,
+    kunciOtomatis:atur().kunciOtomatis,terkunci:Number(row[CS.kunci]||0)===1};
 }
 
 /* Kombinasi paket per nomor: paket yang paling jarang dipakai di kelas itu didahulukan (acak bila seri),
@@ -890,7 +920,7 @@ function aksiMulai(req){
       return {id:b.id,p:p};
     });
     var nonce=Utilities.getUuid();
-    var baru=[nonce,kelas,absen,nama,ujian,komb,now,now+a.durasi*60000,'mulai',JSON.stringify(susunan),'','','',tanggal(now),0,0,''];
+    var baru=[nonce,kelas,absen,nama,ujian,komb,now,now+a.durasi*60000,'mulai',JSON.stringify(susunan),'','','',tanggal(now),0,0,'',0,0,''];
     sh.appendRow(baru);
     PropertiesService.getScriptProperties().setProperty('SESI_TERBUKA','1');
     return paketSesi(baru,false);
@@ -904,6 +934,36 @@ function aksiLanjut(req){
   if(Number(row[CS.batas])+KONFIG.TOLERANSI_MENIT*60000<agora())return {ok:true,habis:true,simpanan:row[CS.simpanan]?JSON.parse(row[CS.simpanan]):null};
   var j=Number(row[CS.lanjut]||0)+1;row[CS.lanjut]=j;s.sh.getRange(s.baris,CS.lanjut+1).setValue(j);
   return paketSesi(row,true);
+}
+
+/* ---------- kunci otomatis: layar dikunci di server; hanya KODE_BUKA yang membukanya ---------- */
+function aksiKunci(req){
+  var lock=LockService.getScriptLock();lock.waitLock(25000);
+  try{
+    var s=bukaSesi(req.sesi),row=s.row,now=agora();
+    if(String(row[CS.status])!=='mulai')return {ok:true,selesai:String(row[CS.status])==='selesai'};
+    if(now>Number(row[CS.batas])+KONFIG.TOLERANSI_MENIT*60000)return {ok:true,habis:true};
+    var alasan={tab:'pindah tab/minimize',fokus:'keluar jendela',ukuran:'ubah ukuran jendela'}[req.alasan]||'lainnya';
+    var menit=Math.max(0,Math.floor((now-Number(row[CS.mulai]))/60000));
+    if(Number(row[CS.kunci]||0)!==1){
+      /* jawaban terakhir sebelum terkunci disimpan */
+      var soal=soalKlien(JSON.parse(row[CS.susunan]),bacaBank().peta);
+      if(Array.isArray(req.jawaban))s.sh.getRange(s.baris,CS.simpanan+1,1,2).setValues([[JSON.stringify(bersihkan(req.jawaban,soal)),now]]);
+      var riw=String(row[CS.riwKunci]||'');riw=(riw?riw+'; ':'')+'menit '+menit+' '+alasan;
+      s.sh.getRange(s.baris,CS.kunci+1,1,3).setValues([[1,Number(row[CS.jmlKunci]||0)+1,riw.slice(0,2000)]]);
+    }
+    return {ok:true,terkunci:true};
+  }finally{lock.releaseLock();}
+}
+function aksiBuka(req){
+  var s=bukaSesi(req.sesi),row=s.row,a=atur();
+  if(Number(row[CS.kunci]||0)!==1)return {ok:true};
+  var cache=CacheService.getScriptCache(),k='buka:'+row[CS.nonce],n=Number(cache.get(k)||0);
+  if(n>=KONFIG.MAKS_SALAH_PIN)throw gagal('kunci','Terlalu banyak kode salah. Tunggu '+KONFIG.KUNCI_MENIT+' menit atau panggil gurumu.');
+  if(!a.kodeBuka||!sama(teks(req.kode).toUpperCase(),a.kodeBuka)){cache.put(k,String(n+1),KONFIG.KUNCI_MENIT*60);throw gagal('kode','Kode pembuka salah. Minta kode kepada gurumu.');}
+  cache.remove(k);
+  s.sh.getRange(s.baris,CS.kunci+1).setValue(0);
+  return {ok:true,sisaDetik:sisaDetik(row)};
 }
 
 /* memeriksa bentuk jawaban dari peramban (indeks tampilan) */
@@ -929,6 +989,7 @@ function aksiSimpan(req){
   if(String(row[CS.status])==='selesai')return {ok:true,selesai:true};
   if(String(row[CS.status])!=='mulai')throw gagal('sesi','Sesi ini sudah dibatalkan guru.');
   if(now>Number(row[CS.batas])+KONFIG.TOLERANSI_MENIT*60000)return {ok:true,habis:true,sisaDetik:0};
+  if(Number(row[CS.kunci]||0)===1)return {ok:true,terkunci:true,sisaDetik:sisaDetik(row)};   /* jawaban tidak berubah selama terkunci */
   var soal=soalKlien(JSON.parse(row[CS.susunan]),bacaBank().peta);
   var jw=bersihkan(req.jawaban,soal),tab=Math.max(Number(row[CS.tab]||0),Math.min(9999,parseInt(req.pindahTab,10)||0));
   s.sh.getRange(s.baris,CS.simpanan+1,1,2).setValues([[JSON.stringify(jw),now]]);
@@ -994,6 +1055,7 @@ function selesaikan(sh,baris,row,jw,catatan,now){
   var lanjut=Number(row[CS.lanjut]||0),tab=Number(row[CS.tab]||0),cat=catatan.slice();
   if(lanjut>0)cat.push('dibuka ulang '+lanjut+'x');
   if(tab>0)cat.push('keluar halaman '+tab+'x');
+  if(Number(row[CS.jmlKunci]||0)>0)cat.push('terkunci '+row[CS.jmlKunci]+'x ('+String(row[CS.riwKunci]||'').slice(0,200)+')');
   var akhir=a.nilaiMaks!=null?Math.min(h.nilai,a.nilaiMaks):h.nilai;
   var hasil={ok:true,tampil:a.tampilNilai,nama:String(row[CS.nama])};
   if(a.tampilNilai){hasil.nilai=h.nilai;hasil.penuh=h.penuh;hasil.jumlah=h.jumlah;hasil.perMateri=h.perMateri;hasil.kktp=a.kktp;}
@@ -1020,7 +1082,10 @@ function aksiKirim(req){
       var simp=null;try{simp=row[CS.simpanan]?JSON.parse(row[CS.simpanan]):null;}catch(x){}
       jw=bersihkan(simp,soal);cat.push('terlambat dikirim; dinilai dari simpanan otomatis terakhir');
     }else{
-      jw=bersihkan(req.jawaban,soal);
+      if(Number(row[CS.kunci]||0)===1){
+        var sk=null;try{sk=row[CS.simpanan]?JSON.parse(row[CS.simpanan]):null;}catch(x){}
+        jw=bersihkan(sk,soal);cat.push('dikirim saat terkunci; dinilai dari jawaban saat layar terkunci');
+      }else jw=bersihkan(req.jawaban,soal);
       if(req.otomatis)cat.push('dikirim otomatis saat waktu habis');
     }
     return selesaikan(s.sh,s.baris,row,jw,cat,now);

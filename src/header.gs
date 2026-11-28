@@ -51,5 +51,15 @@
      (bentuk akar dibandingkan sebagai koefisien dan bilangan di dalam akar).
    - Nilai = 100 × Σ(skor × bobot) ÷ Σ bobot. Nilai akhir = min(nilai, NILAI_MAKS).
 
+   KUNCI OTOMATIS (Pengaturan KUNCI_OTOMATIS = YA)
+   - Layar siswa terkunci bila siswa pindah tab, minimize, keluar dari jendela, atau mengubah
+     ukuran jendela. Status terkunci disimpan di server (sheet Sesi), jadi memuat ulang
+     halaman tidak membukanya. Guru memberikan KODE_BUKA (sheet Pengaturan) untuk membuka.
+   - Jawaban yang diubah selama terkunci tidak disimpan. Riwayat penguncian tercatat di
+     kolom catatan sheet Skor.
+   - Memperbarui dari versi sebelumnya: tempel kode ini, jalankan  siapkan  sekali (menambah
+     kolom & pengaturan baru), deploy versi baru, lalu menu "Bangun soal dari Parameter".
+
    SAFE EXAM BROWSER: sama seperti kuis bunga (jalur formulir; uji dengan ?kirim=form).
+   Rumus ditampilkan dengan KaTeX dari cdnjs: di filter URL SEB izinkan juga cdnjs.cloudflare.com/*.
    ========================================================================== */

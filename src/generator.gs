@@ -4,8 +4,8 @@
    Menu Remedial ASTS → "Bangun soal dari Parameter" mengubah angka-angka itu menjadi soal
    lengkap (teks, pilihan, kunci, pembahasan) di sheet "Soal". Kunci DIHITUNG oleh server,
    jadi guru cukup mengganti angka.
-   Penulisan rumus di teks soal (ditampilkan rapi di halaman siswa):
-     \frac{a}{b}  pecahan      \sqrt{x}  akar      x^{2}  pangkat      U_{n}  indeks
+   Penulisan rumus di teks soal: LaTeX di antara tanda $ … $ (ditampilkan dengan KaTeX), mis.
+     $\frac{a}{b}$ pecahan   $\sqrt{x}$ akar   $x^{2}$ pangkat   $U_{n}$ indeks   $2{,}5$ desimal
    ========================================================================== */
 
 var MINUS='−';
@@ -80,6 +80,11 @@ function pgUrut(daftar,benar){
   for(var i=0;i<daftar.length;i++)if(daftar[i].t===benar)return {opsi:opsi,kunci:'ABCDE'.charAt(i)};
   throw new Error('kunci tidak ditemukan');
 }
+/* M(x): bungkus rumus untuk LaTeX ($…$); simbol Unicode diubah ke perintah LaTeX */
+function M(x){
+  return '$'+String(x).replace(/·/g,'\\cdot ').replace(/×/g,'\\times ').replace(/÷/g,'\\div ').replace(/−/g,'-')
+    .replace(/…/g,'\\ldots ').replace(/≈/g,'\\approx ').replace(/(\d),(?=\d)/g,'$1{,}').replace(/(\d)\.(?=\d{3})/g,'$1{.}')+'$';
+}
 function bsKunci(arr){return arr.map(function(b){return b?'B':'S';}).join(',');}
 
 var TEMPLATE={
@@ -96,9 +101,9 @@ PANGKAT_SIFAT:{
     var e=x+y-z-w;
     if(e===0)throw new Error('hasil pangkat 0; ubah pangkatnya');
     if(Math.pow(a,Math.abs(2*e))>1e7)throw new Error('hasil terlalu besar; kecilkan pangkatnya');
-    var cal=[e,-e,2*e,-2*e,0].map(function(k){return {v:Math.pow(a,k),t:pangkatTeks(a,k)};});
-    var r=pgUrut(cal,pangkatTeks(a,e));
-    return {soal:'Jika a merupakan banyak ayat pada Surah '+gTeks(p[0])+', nilai dari\n\\frac{a^{'+sgn(x)+'} · a^{'+sgn(y)+'}}{a^{'+sgn(z)+'} · a^{'+sgn(w)+'}} = …',
+    var cal=[e,-e,2*e,-2*e,0].map(function(k){return {v:Math.pow(a,k),t:M(pangkatTeks(a,k))};});
+    var r=pgUrut(cal,M(pangkatTeks(a,e)));
+    return {soal:'Jika '+M('a')+' merupakan banyak ayat pada Surah '+gTeks(p[0])+', nilai dari\n'+M('\\frac{a^{'+sgn(x)+'} · a^{'+sgn(y)+'}}{a^{'+sgn(z)+'} · a^{'+sgn(w)+'}} = …'),
       opsi:r.opsi,kunci:r.kunci,
       bahas:'a = '+a+'. Pangkat hasil = ('+sgn(x)+') + ('+sgn(y)+') − ('+sgn(z)+') − ('+sgn(w)+') = '+sgn(e)+', jadi nilainya a^{'+sgn(e)+'} = '+pangkatTeks(a,e)+'.'};
   }
@@ -123,11 +128,11 @@ BAKU_OPERASI:{
     var q=num/den;while(q%10===0){q/=10;ex++;}
     var dg=String(q),n=ex+dg.length-1,c=dg.charAt(0)+(dg.length>1?','+dg.slice(1):'');
     if(dg.length>3)throw new Error('mantissa hasil terlalu panjang ('+c+'); pilih angka lain');
-    function bentuk(k){return k===0?c:c+' × 10^{'+sgn(k)+'}';}
+    function bentuk(k){return M(k===0?c:c+' × 10^{'+sgn(k)+'}');}
     var cal=[-2,-1,0,1,2].map(function(d){return {v:n+d,t:bentuk(n+d)};});
     var r=pgUrut(cal,bentuk(n));
     var t=[p[0],p[1],p[2]].map(function(s){return gTeks(s).replace('.',',');});
-    return {soal:'Hasil dari '+t[0]+' × '+t[1]+' ÷ ('+t[2]+')^{2} dalam bentuk baku adalah …',opsi:r.opsi,kunci:r.kunci,
+    return {soal:'Hasil dari '+M(t[0]+' × '+t[1]+' ÷ ('+t[2]+')^{2}')+' dalam bentuk baku adalah …',opsi:r.opsi,kunci:r.kunci,
       bahas:'Tulis dalam bentuk baku lalu pakai sifat a^{m} × a^{n} = a^{m+n}, a^{m} ÷ a^{n} = a^{m−n}, (a^{m})^{n} = a^{mn}. Hasil: '+bentuk(n)+'.'};
   }
 },
@@ -142,7 +147,7 @@ BAKU_JODOH:{
       var L=gTeks(p[3*i]),m=gTeks(p[3*i+1]).replace('.',','),e=gBulat(p[3*i+2],'p'+(3*i+3));
       if(L.indexOf('{}')<0)throw new Error('p'+(3*i+1)+' harus memuat {} sebagai tempat bilangan');
       var baku=(m==='1'?'':m+' × ')+'10^{'+sgn(e)+'}';
-      kiri.push(L.replace('{}',baku));
+      kiri.push(L.replace('{}',M(baku)));
       var hasil;
       if(i<3)hasil=desimalBaku(m,e);
       else{
@@ -150,9 +155,10 @@ BAKU_JODOH:{
         if(Math.abs(d*v-1)>1e-9)throw new Error('bilangan ke-4 harus sama dengan 1/n untuk suatu bilangan bulat n');
         hasil='\\frac{1}{'+d+'}';
       }
+      hasil=M(hasil);
       kanan.push(hasil);bahas.push(baku+' = '+hasil);
     }
-    var pengecoh=desimalBaku(gTeks(p[4]),gBulat(p[5],'p6')+1);
+    var pengecoh=M(desimalBaku(gTeks(p[4]),gBulat(p[5],'p6')+1));
     kanan.push(pengecoh);
     cekBeda(kanan,'Jawaban jodoh');
     return {soal:'Dalam alam semesta, terdapat berbagai ukuran yang sangat kecil hingga yang sangat besar. Jodohkan setiap ukuran dalam bentuk baku berikut dengan bentuk desimal atau pecahannya!',
@@ -168,7 +174,7 @@ AKAR_SEDERHANA:{
     var n=gBulat(p[0],'p1'),s=akar(n);
     if(s.k===1)throw new Error(n+' tidak dapat disederhanakan; pilih bilangan dengan faktor kuadrat');
     if(s.m===1)throw new Error(n+' bilangan kuadrat sempurna; pilih bilangan lain');
-    return {soal:'Bentuk paling sederhana dari \\sqrt{'+n+'} adalah …',isian:polosAkar(s.k,s.m),
+    return {soal:'Bentuk paling sederhana dari '+M('\\sqrt{'+n+'}')+' adalah …',isian:polosAkar(s.k,s.m),
       bahas:'\\sqrt{'+n+'} = \\sqrt{'+(s.k*s.k)+' × '+s.m+'} = '+fAkar(s.k,s.m)};
   }
 },
@@ -182,7 +188,7 @@ AKAR_OPERASI:{
     if(m<2||!bebasKuadrat(m))throw new Error('p1 harus bilangan bebas kuadrat ≥ 2 (mis. 2, 3, 5, 6, 7)');
     if(a<2||b<2||c<2)throw new Error('koefisien minimal 2');
     var h=a-b+c;if(h<2)throw new Error('hasil koefisien harus ≥ 2');
-    return {soal:'Tentukan bentuk akar paling sederhana dari hasil operasi berikut!\n\\sqrt{'+(a*a*m)+'} − \\sqrt{'+(b*b*m)+'} + \\sqrt{'+(c*c*m)+'} = …',
+    return {soal:'Tentukan bentuk akar paling sederhana dari hasil operasi berikut!\n'+M('\\sqrt{'+(a*a*m)+'} − \\sqrt{'+(b*b*m)+'} + \\sqrt{'+(c*c*m)+'} = …'),
       isian:polosAkar(h,m),bahas:fAkar(a,m)+' − '+fAkar(b,m)+' + '+fAkar(c,m)+' = '+fAkar(h,m)};
   }
 },
@@ -203,6 +209,7 @@ AKAR_JODOH:{
     var j4=fAkar(h,F)+' − '+fAkar(h,G);
     var kiri=['\\sqrt{'+P+'} × \\sqrt{'+Q+'}','\\frac{\\sqrt{'+R+'}}{\\sqrt{'+S+'}}','\\frac{'+C+'}{\\sqrt{'+D+'}}','\\frac{'+E+'}{\\sqrt{'+F+'} + \\sqrt{'+G+'}}'];
     var kanan=[fAkar(s1.k,s1.m),fAkar(s2.k,s2.m),fAkar(C/D,D),j4,fAkar(h,F)+' + '+fAkar(h,G)];
+    kiri=kiri.map(M);kanan=kanan.map(M);
     cekBeda(kanan,'Jawaban jodoh');
     return {soal:'Pasangkan setiap ekspresi di bawah dengan bentuk lain yang nilainya sama!',kiri:kiri,kanan:kanan,
       bahas:kiri.map(function(k,i){return k+' = '+kanan[i];}).join('; ')};
@@ -224,12 +231,12 @@ SUHU_AKAR:{
     }
     var x=nilai(-k*r),y=nilai(-k*Math.sqrt(m));
     if(x[0]!==y[0]||x[1]!==y[1]||x[2]!==y[2]||x[3]<5e-6)throw new Error('bacaan alat terlalu dekat satu sama lain; jarakkan minimal 0,00001');
-    var fr='−\\frac{'+c+'}{\\sqrt{'+m+'}}';
+    var fr=M('−\\frac{'+c+'}{\\sqrt{'+m+'}}');
     function bacaan(t){return gTeks(t).replace(/^-/,MINUS).replace('.',',');}
     return {soal:'Sebuah perusahaan pengekspor buah menggunakan ruang pendingin untuk menjaga kesegaran buah selama pengiriman jalur laut. Suhu ruangan harus dijaga pada batas yang presisi.\n'+
       'Teknisi menetapkan bahwa suhu optimal ruang pendingin tersebut tepat '+fr+' °C. Untuk memantau suhu, dipasang tiga alat ukur digital di titik yang sama. Saat suhu ruangan tepat bernilai optimal, ketiga alat menampilkan:\n'+
       '| Alat ukur | A | B | C\n| Bacaan | '+bacaan(p[3])+' °C | '+bacaan(p[4])+' °C | '+bacaan(p[5])+' °C\n'+
-      'Diketahui \\sqrt{'+m+'} ≈ '+rb(r)+'. Membagi '+fr+' secara langsung amatlah sulit. Ingatlah QS. Al-Insyirah: "Sesungguhnya beserta kesulitan ada kemudahan."\nTentukan Benar atau Salah setiap pernyataan berikut.',
+      'Diketahui '+M('\\sqrt{'+m+'} ≈ '+rb(r))+'. Membagi '+fr+' secara langsung amatlah sulit. Ingatlah QS. Al-Insyirah: "Sesungguhnya beserta kesulitan ada kemudahan."\nTentukan Benar atau Salah setiap pernyataan berikut.',
       opsi:['Suhu optimal sebenarnya lebih rendah daripada angka yang ditampilkan alat ukur A.','Alat ukur C menampilkan nilai yang paling akurat.','Pembacaan alat ukur B kurang akurat dibandingkan alat ukur A.'],
       kunci:bsKunci(x.slice(0,3)),
       bahas:fr+' = '+fAkar(-k,1).replace('-',MINUS)+'\\sqrt{'+m+'} ≈ '+rb(+(-k*r).toFixed(6))+'.'};
@@ -251,9 +258,9 @@ BARISAN_ARIT:{
       return c===0?MINUS+bn:sgn(c)+' − '+bn;
     }
     var B=Math.abs(b),deret=[0,1,2,3,4].map(function(i){return sgn(a+i*b);}).join(', ');
-    var opsi=[lin(b,a-b),lin(b,a),sgn(a)+' · '+B+'^{n}',sgn(a)+'n · '+B+'^{n}',B+' · '+(a<0?'('+sgn(a)+')':a)+'^{n}'];
+    var opsi=[lin(b,a-b),lin(b,a),sgn(a)+' · '+B+'^{n}',sgn(a)+'n · '+B+'^{n}',B+' · '+(a<0?'('+sgn(a)+')':a)+'^{n}'].map(M);
     cekBeda(opsi,'Pilihan');
-    return {soal:'Perhatikan barisan berikut!\n'+deret+', …\nRumus suku ke-n (U_{n}) yang mewakili barisan di atas adalah …',opsi:opsi,kunci:'A',
+    return {soal:'Perhatikan barisan berikut!\n'+deret+', …\nRumus suku ke-'+M('n')+' ('+M('U_{n}')+') yang mewakili barisan di atas adalah …',opsi:opsi,kunci:'A',
       bahas:'a = '+sgn(a)+', b = '+sgn(b)+'. U_{n} = a + (n − 1)b = '+lin(b,a-b)+'.'};
   }
 },
@@ -268,9 +275,9 @@ BARISAN_GEO:{
     if(a%r!==0)throw new Error('a harus habis dibagi r');
     var c=a/r;if(c===r||c<2)throw new Error('a ÷ r harus ≥ 2 dan berbeda dari r');
     var deret=[0,1,2,3,4].map(function(i){return rb(a*Math.pow(r,i));}).join(', ');
-    var opsi=[c+' · '+r+'^{n}',a+' · '+r+'^{n}',c+'n · '+r+'^{n}',r+'n · '+c+'^{n}',r+' · '+c+'^{n}'];
+    var opsi=[c+' · '+r+'^{n}',a+' · '+r+'^{n}',c+'n · '+r+'^{n}',r+'n · '+c+'^{n}',r+' · '+c+'^{n}'].map(M);
     cekBeda(opsi,'Pilihan');
-    return {soal:'Perhatikan barisan berikut!\n'+deret+', …\nRumus suku ke-n (U_{n}) yang mewakili barisan di atas adalah …',opsi:opsi,kunci:'A',
+    return {soal:'Perhatikan barisan berikut!\n'+deret+', …\nRumus suku ke-'+M('n')+' ('+M('U_{n}')+') yang mewakili barisan di atas adalah …',opsi:opsi,kunci:'A',
       bahas:'a = '+a+', r = '+r+'. U_{n} = ar^{n−1} = '+a+' · '+r+'^{n−1} = \\frac{'+a+'}{'+r+'} · '+r+'^{n} = '+c+' · '+r+'^{n}.'};
   }
 },
@@ -286,8 +293,9 @@ DERET_JODOH:{
     if(s4>1e7)throw new Error('b^(kn) terlalu besar');
     var kiri=['U_{n} = \\frac{n}{'+P+'} − \\frac{1}{'+P+'}','U_{n} = '+Q+'n − '+Q,'U_{n} = '+R+'^{−n}','U_{n} = '+B+'^{'+(K===1?'':K)+'n}'];
     var kanan=['S_{5} = '+pecahan(10,P),'S_{5} = '+rb(10*Q),'S_{5} = '+pecahan(r5-1,r5*(R-1)),'S_{5} = '+rb(s4)];
+    kiri=kiri.map(M);kanan=kanan.map(M);
     cekBeda(kanan,'Jawaban jodoh');
-    return {soal:'Pasangkan setiap rumus suku ke-n (U_{n}) dengan jumlah lima suku pertamanya (S_{5})!',kiri:kiri,kanan:kanan,
+    return {soal:'Pasangkan setiap rumus suku ke-n ('+M('U_{n}')+') dengan jumlah lima suku pertamanya ('+M('S_{5}')+')!',kiri:kiri,kanan:kanan,
       bahas:kiri.map(function(k,i){return k+' → '+kanan[i];}).join('; ')};
   }
 },
@@ -326,8 +334,8 @@ DERET_TAKHINGGA:{
     var r3=rasio(k3),S=konv(k3)?r3/(1-r3):null,klaim=Number(m[1])/(m[2]?Number(m[2]):1);
     var benar3=S!==null&&Math.abs(S-klaim)<1e-9;
     var kl=m[2]?pecahan(Number(m[1]),Number(m[2])):sgn(Number(m[1]));
-    return {soal:'Perhatikan deret geometri tak hingga berikut!\nS = \\frac{'+a+'}{'+b+'^{k}} + \\frac{'+(a*a)+'}{'+b+'^{2k}} + \\frac{'+(a*a*a)+'}{'+b+'^{3k}} + …\ndengan k bilangan bulat. Tentukan Benar atau Salah setiap pernyataan berikut.',
-      opsi:['Deret S konvergen ketika k = '+sgn(k1)+'.','Deret S divergen ketika k = '+sgn(k2)+'.','Ketika k = '+sgn(k3)+', nilai deret S = '+kl+'.'],
+    return {soal:'Perhatikan deret geometri tak hingga berikut!\n'+M('S = \\frac{'+a+'}{'+b+'^{k}} + \\frac{'+(a*a)+'}{'+b+'^{2k}} + \\frac{'+(a*a*a)+'}{'+b+'^{3k}} + …')+'\ndengan '+M('k')+' bilangan bulat. Tentukan Benar atau Salah setiap pernyataan berikut.',
+      opsi:['Deret '+M('S')+' konvergen ketika '+M('k = '+sgn(k1))+'.','Deret '+M('S')+' divergen ketika '+M('k = '+sgn(k2))+'.','Ketika '+M('k = '+sgn(k3))+', nilai deret '+M('S = '+kl)+'.'],
       kunci:bsKunci([konv(k1),!konv(k2),benar3]),
       bahas:'r = \\frac{'+a+'}{'+b+'^{k}}. Konvergen bila −1 < r < 1.'+(S!==null&&k3>=0?' Untuk k = '+k3+': S = \\frac{r}{1 − r} = '+pecahan(S3n,S3d)+'.':'')};
   }

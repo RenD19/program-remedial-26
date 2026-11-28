@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Remedial ASTS Matematika</title>
+<!-- KaTeX untuk menampilkan rumus ($…$). Di Safe Exam Browser izinkan cdnjs.cloudflare.com/* -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <style>
 :root{--ink:#1b2a41;--mut:#5b6b82;--bg:#eef3fb;--card:#fff;--blue:#1d4ed8;--blue-s:#eaf0ff;--green:#15803d;--green-s:#ecfdf3;--red:#b91c1c;--red-s:#fef2f2;--amber:#b45309;--amber-s:#fff8e6;--line:#d5deee}
 *{box-sizing:border-box}
@@ -154,6 +157,15 @@ sup,sub{font-size:.72em;line-height:0}
 .modal .card{max-width:460px;width:100%;margin:0;box-shadow:0 10px 30px rgba(0,0,0,.2)}
 .peringatan{background:var(--amber-s);border:1px solid #f3dca0;border-radius:10px;padding:8px 12px;margin:8px 0}
 .demo{background:#fff7ed;border:1px dashed #fdba74;color:#9a3412;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:.92rem}
+.katex{font-size:1.15em}
+.stem p.rm .katex{font-size:1.3em}
+.stem .katex-display,.stem p.rm{overflow-x:auto;overflow-y:hidden}
+.kunci{position:fixed;inset:0;z-index:50;background:#0f172a;color:#fff;display:grid;place-items:center;padding:16px}
+.kunci .card{max-width:440px;width:100%;margin:0;color:var(--ink);text-align:center}
+.kunci .ikon{font-size:2.6rem;line-height:1}
+.kunci input{font-size:1.4rem;letter-spacing:.3em;text-align:center;width:100%;padding:10px;border:2px solid var(--line);border-radius:10px;margin:10px 0}
+.kunci input:focus{outline:none;border-color:var(--blue)}
+.kunci .tkunci{font-variant-numeric:tabular-nums;font-weight:700}
 .spin{display:inline-block;width:18px;height:18px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px;margin-right:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}.prog>i{transition:none}}
@@ -239,6 +251,21 @@ sup,sub{font-size:.72em;line-height:0}
   </section>
 </div>
 
+<div class="kunci" id="layarKunci" hidden role="alertdialog" aria-modal="true" aria-labelledby="kJudul" aria-describedby="kIsi">
+  <div class="card">
+    <div class="ikon" aria-hidden="true">🔒</div>
+    <h2 id="kJudul">Layar terkunci</h2>
+    <p id="kIsi">Kamu keluar dari halaman remedial, berpindah tab, atau mengubah ukuran jendela. Panggil gurumu untuk meminta <b>kode pembuka</b>.</p>
+    <p class="muted" style="margin:0">Waktu tetap berjalan: <span class="tkunci" id="kTimer">--:--</span>. Jawaban yang sudah kamu isi tetap tersimpan.</p>
+    <form id="kForm" autocomplete="off">
+      <label for="kKode" class="muted" style="display:block;margin-top:12px">Kode pembuka</label>
+      <input id="kKode" inputmode="numeric" autocomplete="off" maxlength="20" spellcheck="false">
+      <p class="fb bad" id="kPesan" hidden></p>
+      <button class="btn primary" id="kBuka" type="submit" style="width:100%">Buka kunci</button>
+    </form>
+  </div>
+</div>
+
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mJudul">
   <div class="card">
     <h2 id="mJudul">Kirim jawaban?</h2>
@@ -268,8 +295,26 @@ var LS=(function(){
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function fAngka(x){return String(x).replace('.',',');}
 
-/* ---------- rumus: \frac{a}{b}  \sqrt{x}  x^{2}  U_{n} ---------- */
+/* ---------- rumus ----------
+   Teks soal memakai LaTeX di antara $…$ (mis. $\frac{a^{2}}{\sqrt{3}}$), ditampilkan dengan KaTeX.
+   Bila KaTeX gagal dimuat, dipakai penampil sederhana di bawah (rumusLama). Teks lama tanpa $ tetap bisa. */
+var TEX_POLOS=[[/\\cdot\s*/g,'·'],[/\\times\s*/g,'×'],[/\\div\s*/g,'÷'],[/\\ldots\s*/g,'…'],[/\\approx\s*/g,'≈'],[/\{,\}/g,','],[/\{\.\}/g,'.'],[/\\left|\\right/g,''],[/\\,|\\;|\\!/g,' '],[/\\text\{([^}]*)\}/g,'$1']];
+function texPolos(t){TEX_POLOS.forEach(function(r){t=t.replace(r[0],r[1]);});return t.replace(/(\d)-(?=\d)/g,'$1 − ').replace(/-/g,'−');}
+var tKatex={};
 function rumus(s){
+  s=String(s==null?'':s);
+  if(s.indexOf('$')<0)return rumusLama(s);
+  return s.split(/(\$[^$]+\$)/).map(function(b){
+    if(!/^\$[^$]+\$$/.test(b))return rumusLama(b);
+    var t=b.slice(1,-1);
+    if(window.katex){
+      if(!tKatex[t]){try{tKatex[t]=window.katex.renderToString((/\\frac/.test(t)?'\\displaystyle ':'')+t,{throwOnError:false,displayMode:false,output:'html',strict:'ignore'});}catch(e){tKatex[t]=rumusLama(texPolos(t));}}
+      return tKatex[t];
+    }
+    return rumusLama(texPolos(t));
+  }).join('');
+}
+function rumusLama(s){
   s=String(s==null?'':s);var i=0;
   function grup(){ /* isi { … } dengan kurung bersarang */
     if(s.charAt(i)!=='{'){var c=s.charAt(i);i++;return esc(c);}
@@ -324,7 +369,7 @@ function api(action,data,ms){
 }
 var GAGAL_JARINGAN='Tidak dapat terhubung ke server. Periksa internetmu, lalu coba lagi.';
 
-var S={sesi:null,soal:[],jw:[],ragu:[],idx:0,deadline:0,tab:0,dirty:false,saving:false,tSimpan:0,tTimer:0,kirim:false,demo:false,selesai:false};
+var S={sesi:null,soal:[],jw:[],ragu:[],idx:0,deadline:0,tab:0,dirty:false,saving:false,tSimpan:0,tTimer:0,kirim:false,demo:false,selesai:false,kunciOtomatis:false,terkunci:false,siapKunci:0,w0:0,h0:0};
 function tampil(v){['vMasuk','vKuis','vHasil'].forEach(function(id){$(id).hidden=id!==v;});window.scrollTo(0,0);}
 function pesan(el,t,jenis){el.hidden=!t;el.className='fb '+(jenis||'bad');el.textContent=t||'';}
 
@@ -405,6 +450,10 @@ function mulaiKuis(j){
   clearInterval(S.tTimer);S.tTimer=setInterval(detak,1000);detak();
   stSimpan(j.lanjut?'Jawaban sebelumnya dipulihkan':'');
   if(j.lanjut&&dasar)S.dirty=true,jadwalSimpan(3000);
+  S.kunciOtomatis=j.kunciOtomatis===true;
+  siapkanKunci(2000);
+  if(S.kunciOtomatis&&(j.terkunci||LS.get('kunci:'+nonce())))kunciLayar(j.terkunci?null:'ulang');
+  else{S.terkunci=false;LS.del('kunci:'+nonce());}
 }
 function nonce(){return String(S.sesi||'').split('.')[0];}
 function status(i){
@@ -422,7 +471,7 @@ function kaya(t){
   function tutup(){if(!tb.length)return;var h='<div class="tbl"><table>';tb.forEach(function(r,i){var sel=r.replace(/^\s*\|/,'').split('|');h+='<tr>'+sel.map(function(c){return i===0?'<th>'+rumus(c.trim())+'</th>':'<td>'+rumus(c.trim())+'</td>';}).join('')+'</tr>';});out+=h+'</table></div>';tb=[];}
   baris.forEach(function(b){
     if(/^\s*\|/.test(b))tb.push(b);
-    else{tutup();if(b.trim())out+='<p'+(/^\s*(\\frac|\\sqrt|S = )/.test(b)?' class="rm"':'')+'>'+rumus(b)+'</p>';}
+    else{tutup();if(b.trim())out+='<p'+(/^\s*\$?\s*(\\frac|\\sqrt|S = )/.test(b)?' class="rm"':'')+'>'+rumus(b)+'</p>';}
   });
   tutup();return out;
 }
@@ -516,6 +565,7 @@ function simpanServer(){
     if(!j.ok){stSimpan('Belum tersimpan di server',true);S.dirty=true;return;}
     if(j.selesai){tampilHasil(null,'Jawaban untuk sesi ini sudah terkirim sebelumnya.');return;}
     if(j.habis){S.deadline=Date.now();detak();return;}
+    if(j.terkunci&&!S.terkunci)kunciLayar(null);
     if(typeof j.sisaDetik==='number'){var d=Date.now()+j.sisaDetik*1000;if(Math.abs(d-S.deadline)>5000)S.deadline=d;}
     stSimpan('Tersimpan '+jam());
   }).catch(function(){S.dirty=true;stSimpan('Offline · jawaban aman di perangkat ini',true);})
@@ -523,8 +573,66 @@ function simpanServer(){
 }
 document.addEventListener('visibilitychange',function(){
   if(!S.sesi||S.selesai||S.kirim||S.demo||$('vKuis').hidden)return;
-  if(document.visibilityState==='hidden'){S.tab++;S.dirty=true;simpanLokal();clearTimeout(S.tSimpan);S.tSimpan=0;simpanServer();}
+  if(document.visibilityState==='hidden'){S.tab++;S.dirty=true;simpanLokal();clearTimeout(S.tSimpan);S.tSimpan=0;if(!pemicu('tab'))simpanServer();}
   else detak();
+});
+
+/* ---------- KUNCI OTOMATIS ----------
+   Terkunci bila pindah tab/minimize, keluar dari jendela, atau mengubah ukuran jendela.
+   Status terkunci dicatat di server; hanya kode pembuka dari guru (sheet Pengaturan → KODE_BUKA) yang membukanya. */
+function aktifKunci(){return S.kunciOtomatis&&S.sesi&&!S.selesai&&!S.kirim&&!$('vKuis').hidden;}
+function siapkanKunci(ms){S.siapKunci=Date.now()+(ms||1500);S.w0=window.innerWidth;S.h0=window.innerHeight;}
+function pemicu(alasan){
+  if(!aktifKunci()||S.terkunci||Date.now()<S.siapKunci)return false;
+  kunciLayar(alasan);return true;
+}
+function kunciLayar(alasan){
+  S.terkunci=true;tutupModal();
+  if(!S.demo)LS.set('kunci:'+nonce(),1);
+  $('vKuis').inert=true;$('vKuis').setAttribute('aria-hidden','true');
+  $('layarKunci').hidden=false;$('kPesan').hidden=true;$('kKode').value='';
+  $('kIsi').innerHTML=S.demo?'Pratinjau kunci otomatis. Ketik kode contoh <b>0000</b> untuk membuka.':
+    'Kamu keluar dari halaman remedial, berpindah tab, atau mengubah ukuran jendela. Panggil gurumu untuk meminta <b>kode pembuka</b>.';
+  detak();
+  setTimeout(function(){try{$('kKode').focus({preventScroll:true});}catch(e){}},50);
+  if(alasan&&!S.demo){
+    clearTimeout(S.tSimpan);S.tSimpan=0;
+    var kirimKunci=function(n){api('kunci',{sesi:S.sesi,alasan:alasan,jawaban:S.jw,pindahTab:S.tab},20000).then(function(j){
+      if(j&&j.selesai)tampilHasil(null,'Jawaban untuk sesi ini sudah terkirim sebelumnya.');
+    }).catch(function(){if(n<3&&S.terkunci)setTimeout(function(){kirimKunci(n+1);},5000);});};
+    kirimKunci(0);
+  }
+}
+function lepasKunci(){
+  S.terkunci=false;LS.del('kunci:'+nonce());
+  $('layarKunci').hidden=true;$('vKuis').inert=false;$('vKuis').removeAttribute('aria-hidden');
+  siapkanKunci(1500);
+}
+$('kForm').onsubmit=function(e){
+  e.preventDefault();
+  var kode=$('kKode').value.trim(),b=$('kBuka');
+  if(!kode){pesan($('kPesan'),'Ketik kode pembuka dari gurumu.');return;}
+  if(S.demo){if(kode==='0000')lepasKunci();else pesan($('kPesan'),'Kode salah. Kode contoh pratinjau: 0000');return;}
+  b.disabled=true;b.innerHTML='<span class="spin"></span>Memeriksa…';
+  api('buka',{sesi:S.sesi,kode:kode},20000).then(function(j){
+    if(j.ok){if(typeof j.sisaDetik==='number')S.deadline=Date.now()+j.sisaDetik*1000;lepasKunci();return;}
+    if(j.kode==='sesi'){lepasKunci();tampilHasil(null,j.pesan);return;}
+    pesan($('kPesan'),j.pesan||'Kode pembuka salah.');$('kKode').select();
+  }).catch(function(){pesan($('kPesan'),GAGAL_JARINGAN);})
+    .then(function(){b.disabled=false;b.textContent='Buka kunci';});
+};
+window.addEventListener('blur',function(){
+  if(!aktifKunci()||S.terkunci)return;
+  setTimeout(function(){if(document.visibilityState==='visible'&&!document.hasFocus())pemicu('fokus');},400);
+});
+window.addEventListener('resize',function(){
+  if(!aktifKunci()||S.terkunci||Date.now()<S.siapKunci){S.w0=window.innerWidth;S.h0=window.innerHeight;return;}
+  var w=window.innerWidth,h=window.innerHeight,a=document.activeElement;
+  var ketik=a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA');
+  var putar=(w>h)!==(S.w0>S.h0)&&Math.abs(w-S.h0)<120&&Math.abs(h-S.w0)<120;        /* ponsel diputar: bukan mengubah ukuran jendela */
+  if(putar){S.w0=w;S.h0=h;return;}
+  if(Math.abs(w-S.w0)>80||(!ketik&&h<S.h0*0.75))pemicu('ukuran');
+  else if(ketik||h>S.h0){S.w0=w;if(h>S.h0)S.h0=h;}
 });
 window.addEventListener('beforeunload',function(e){
   if(S.demo||DI_SEB)return;
@@ -533,7 +641,7 @@ window.addEventListener('beforeunload',function(e){
 
 function detak(){
   var s=Math.max(0,Math.round((S.deadline-Date.now())/1000));
-  var t=$('timer');t.textContent=('0'+Math.floor(s/60)).slice(-2)+':'+('0'+s%60).slice(-2);
+  var t=$('timer');t.textContent=('0'+Math.floor(s/60)).slice(-2)+':'+('0'+s%60).slice(-2);$('kTimer').textContent=t.textContent;
   t.classList.toggle('warn',s<=300);
   if(s===300&&!S.demo)stSimpan('Sisa waktu 5 menit',true);
   if(s<=0&&!S.kirim&&!S.selesai){clearInterval(S.tTimer);tutupModal();kirim(true);}
@@ -553,10 +661,11 @@ function tutupModal(){$('modal').hidden=true;}
 $('mBatal').onclick=function(){tutupModal();$('bSelesai').focus();};
 $('mYa').onclick=function(){tutupModal();kirim(false);};
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('modal').hidden)tutupModal();});
+window.addEventListener('load',function(){if(window.katex&&S.soal.length&&!$('vKuis').hidden){tKatex={};render();}});
 
 function kirim(otomatis,percobaan){
   if(S.demo){S.selesai=true;clearInterval(S.tTimer);tampilHasil({ok:true,tampil:false,demo:true});return;}
-  S.kirim=true;clearTimeout(S.tSimpan);S.tSimpan=0;
+  S.kirim=true;clearTimeout(S.tSimpan);S.tSimpan=0;tutupKunci();
   percobaan=percobaan||0;
   var data={sesi:S.sesi,jawaban:S.jw,pindahTab:S.tab,otomatis:!!otomatis};
   LS.set('tertunda',data);
@@ -579,8 +688,9 @@ function kirim(otomatis,percobaan){
     $('bUlang').onclick=function(){kirim(otomatis,0);};
   });
 }
+function tutupKunci(){$('layarKunci').hidden=true;$('vKuis').inert=false;$('vKuis').removeAttribute('aria-hidden');}
 function tampilHasil(j,catatan){
-  S.selesai=true;clearInterval(S.tTimer);tampil('vHasil');
+  S.selesai=true;clearInterval(S.tTimer);tutupKunci();if(S.sesi)LS.del('kunci:'+nonce());tampil('vHasil');
   var h='';
   if(!j)h='<h2>Sesi selesai</h2><p>'+esc(catatan||'')+'</p>';
   else if(j.demo)h='<h2>Pratinjau selesai</h2><p class="muted">Dalam remedial sebenarnya, jawaban dinilai di server dan nilainya tercatat di Google Sheet guru.</p>';
@@ -600,11 +710,11 @@ function tampilHasil(j,catatan){
 /* ================= PRATINJAU (tanpa server; contoh, bukan soal remedial) ================= */
 function mulaiDemo(){
   S.demo=true;$('demoBar').hidden=false;
-  mulaiKuis({sesi:'demo.x',nama:'Pratinjau',kelas:'X',absen:0,ujian:'contoh',durasi:10,sisaDetik:600,soal:[
-    {no:1,tipe:'PG',soal:'Contoh: nilai dari \\frac{2^{5} · 2^{−1}}{2^{2}} = …',opsi:['2','4','8','16','32']},
-    {no:2,tipe:'ISIAN',format:'akar',soal:'Contoh: bentuk paling sederhana dari \\sqrt{50} adalah …',opsi:[]},
-    {no:3,tipe:'JODOH',soal:'Contoh: pasangkan setiap bentuk dengan nilainya!',kiri:['\\sqrt{2} × \\sqrt{8}','\\frac{6}{\\sqrt{3}}'],opsi:['2\\sqrt{3}','4','3\\sqrt{2}']},
-    {no:4,tipe:'BS',soal:'Contoh: tabel suku barisan.\n| n | 1 | 2 | 3\n| U_{n} | 2 | 6 | 18\nTentukan Benar atau Salah.',opsi:['Barisan di atas adalah barisan geometri.','Rasionya 4.']}
+  mulaiKuis({sesi:'demo.x',nama:'Pratinjau',kelas:'X',absen:0,ujian:'contoh',durasi:10,sisaDetik:600,kunciOtomatis:true,soal:[
+    {no:1,tipe:'PG',soal:'Contoh: nilai dari\n$\\frac{2^{5} \\cdot 2^{-1}}{2^{2}} = \\ldots$',opsi:['$2$','$4$','$8$','$16$','$32$']},
+    {no:2,tipe:'ISIAN',format:'akar',soal:'Contoh: bentuk paling sederhana dari $\\sqrt{50}$ adalah …',opsi:[]},
+    {no:3,tipe:'JODOH',soal:'Contoh: pasangkan setiap bentuk dengan nilainya!',kiri:['$\\sqrt{2} \\times \\sqrt{8}$','$\\frac{6}{\\sqrt{3}}$'],opsi:['$2\\sqrt{3}$','$4$','$3\\sqrt{2}$']},
+    {no:4,tipe:'BS',soal:'Contoh: tabel suku barisan.\n| n | 1 | 2 | 3\n| $U_{n}$ | 2 | 6 | 18\nTentukan Benar atau Salah.',opsi:['Barisan di atas adalah barisan geometri.','Rasionya 4.']}
   ]});
 }
 
