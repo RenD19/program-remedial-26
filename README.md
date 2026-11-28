@@ -1,0 +1,11 @@
+# Program Remedial ASTS Matematika
+
+Web app remedial ASTS (Kelas X: bentuk pangkat & akar, Kelas XI: barisan & deret) yang terhubung ke Google Sheet lewat Google Apps Script. Sistemnya mengikuti kuis bunga, tanpa kalkulator.
+
+- `remedial.html` — halaman siswa (GitHub Pages). Tidak memuat soal; soal diterima dari server setelah siswa masuk, tanpa kunci.
+- `Code remedial.gs` — server Apps Script: penilaian, undian paket per nomor, rekap, analisis butir, dan generator soal setara.
+- `src/` — sumber `Code remedial.gs` (header + generator + server), digabung dengan `cat`.
+
+Angka paket soal (`Bank Soal.gs`) dan data siswa **tidak** disimpan di repositori ini; keduanya hanya ada di Google Sheet guru. Paket baru ditambah di sheet *Parameter* dengan mengubah angka, lalu menu *Remedial ASTS → Bangun soal dari Parameter*.
+
+Petunjuk pemasangan ada di bagian atas `Code remedial.gs`.
