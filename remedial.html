@@ -10,7 +10,7 @@
 <style>
 :root{--ink:#1b2a41;--mut:#5b6b82;--bg:#eef3fb;--card:#fff;--blue:#1d4ed8;--blue-s:#eaf0ff;--green:#15803d;--green-s:#ecfdf3;--red:#b91c1c;--red-s:#fef2f2;--amber:#b45309;--amber-s:#fff8e6;--line:#d5deee}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{margin:0;overflow-x:hidden;font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
 [hidden]{display:none!important}
 .wrap{max-width:1080px;margin:0 auto;padding:14px 16px 40px}
@@ -20,7 +20,7 @@ header.top p{margin:0;color:var(--mut);font-size:.9rem}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:12px}
 h2{font-size:1.2rem;margin:0 0 10px}
 .muted{color:var(--mut);font-size:.95rem}
-.btn{font:inherit;font-weight:700;border:2px solid var(--blue);background:#fff;color:var(--blue);border-radius:12px;padding:10px 18px;min-height:48px;cursor:pointer}
+.btn{touch-action:manipulation;font:inherit;font-weight:700;border:2px solid var(--blue);background:#fff;color:var(--blue);border-radius:12px;padding:10px 18px;min-height:48px;cursor:pointer}
 .btn.primary{background:var(--blue);color:#fff}
 .btn.ghost{border-color:var(--line);color:var(--ink)}
 .btn.warn{border-color:var(--amber);color:var(--amber)}
@@ -49,7 +49,7 @@ ul.aturan{margin:0;padding-left:20px}
 ul.aturan li{margin:.35em 0}
 
 /* bar atas */
-.bar{position:sticky;top:0;z-index:5;background:rgba(238,243,251,.96);backdrop-filter:blur(6px);margin:0 -16px 10px;padding:8px 16px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between}
+.bar{position:sticky;top:0;z-index:5;background:rgba(238,243,251,.96);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);margin:0 -16px 10px;padding:8px 16px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between}
 .bar .siapa{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60vw}
 .bar .siapa small{display:block;font-weight:400;color:var(--mut);font-size:.82rem}
 .timer{font-variant-numeric:tabular-nums;font-weight:800;font-size:1.25rem;background:#fff;border:2px solid var(--line);border-radius:12px;padding:4px 12px;min-width:104px;text-align:center}
@@ -89,7 +89,7 @@ sup,sub{font-size:.72em;line-height:0}
 
 .opts{display:flex;flex-direction:column;gap:8px;margin-top:8px}
 .opt{font:inherit;display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:2px solid var(--line);background:#fff;border-radius:12px;padding:10px 14px;min-height:52px;cursor:pointer;color:var(--ink)}
-.opt:hover{border-color:#a9bde6}
+@media(hover:hover){.opt:hover{border-color:#a9bde6}}
 .opt .lt{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid currentColor;font-weight:800;color:var(--mut);font-size:.92rem}
 .opt.cek .lt{border-radius:7px}
 .opt[aria-checked="true"]{border-color:var(--blue);background:var(--blue-s)}
@@ -103,6 +103,10 @@ sup,sub{font-size:.72em;line-height:0}
 .bsb button{font:inherit;font-weight:700;min-width:84px;min-height:44px;border:2px solid var(--line);background:#fff;border-radius:10px;cursor:pointer;color:var(--ink)}
 .bsb button[aria-pressed="true"].b{background:var(--green);border-color:var(--green);color:#fff}
 .bsb button[aria-pressed="true"].s{background:var(--red);border-color:var(--red);color:#fff}
+
+.opt,.bsb button,.jdb button,.nomor button{touch-action:manipulation}
+#vKuis{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#vKuis input{-webkit-touch-callout:default;-webkit-user-select:text;user-select:text}
 
 /* menjodohkan */
 .jd{display:grid;gap:12px;margin-top:8px}
@@ -153,14 +157,14 @@ sup,sub{font-size:.72em;line-height:0}
 .bars .t{height:12px;background:#e4ebf7;border-radius:99px;overflow:hidden;margin-top:4px}
 .bars .t i{display:block;height:100%;background:var(--blue)}
 
-.modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:grid;place-items:center;padding:16px;z-index:20}
+.modal{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(15,23,42,.45);display:grid;place-items:center;padding:16px;z-index:20}
 .modal .card{max-width:460px;width:100%;margin:0;box-shadow:0 10px 30px rgba(0,0,0,.2)}
 .peringatan{background:var(--amber-s);border:1px solid #f3dca0;border-radius:10px;padding:8px 12px;margin:8px 0}
 .demo{background:#fff7ed;border:1px dashed #fdba74;color:#9a3412;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:.92rem}
 .katex{font-size:1.15em}
 .stem p.rm .katex{font-size:1.3em}
 .stem .katex-display,.stem p.rm{overflow-x:auto;overflow-y:hidden}
-.kunci{position:fixed;inset:0;z-index:50;background:#0f172a;color:#fff;display:grid;place-items:center;padding:16px}
+.kunci{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;background:#0f172a;color:#fff;display:grid;place-items:start center;padding:min(12vh,96px) 16px 16px;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .kunci .card{max-width:440px;width:100%;margin:0;color:var(--ink);text-align:center}
 .kunci .ikon{font-size:2.6rem;line-height:1}
 .kunci input{font-size:1.4rem;letter-spacing:.3em;text-align:center;width:100%;padding:10px;border:2px solid var(--line);border-radius:10px;margin:10px 0}
@@ -187,11 +191,11 @@ sup,sub{font-size:.72em;line-height:0}
         <h2>Masuk ke remedial</h2>
         <div class="chips" id="chips"><span class="chip">Memuat informasi…</span></div>
         <form id="fMasuk" class="form" autocomplete="off" novalidate>
-          <label class="f">Kelas<input class="in" id="iKelas" placeholder="mis. X AL ALIM" maxlength="16" required></label>
+          <label class="f">Kelas<input class="in" id="iKelas" placeholder="mis. X AL ALIM" maxlength="16" required autocapitalize="characters" autocorrect="off" spellcheck="false"></label>
           <label class="f">Nomor absen<input class="in" id="iAbsen" inputmode="numeric" pattern="[0-9]*" maxlength="2" required></label>
-          <label class="f full" id="lNama">Nama lengkap<input class="in" id="iNama" maxlength="40" autocomplete="off"></label>
+          <label class="f full" id="lNama">Nama lengkap<input class="in" id="iNama" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false"></label>
           <label class="f" id="lPin" hidden>PIN<small>dari gurumu</small><input class="in" id="iPin" inputmode="numeric" maxlength="12" type="password"></label>
-          <label class="f" id="lToken">Token<small>diumumkan guru saat remedial dimulai</small><input class="in tok" id="iToken" maxlength="12" autocapitalize="characters" spellcheck="false"></label>
+          <label class="f" id="lToken">Token<small>diumumkan guru saat remedial dimulai</small><input class="in tok" id="iToken" maxlength="12" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>
           <div class="full"><button class="btn primary" id="bMulai" type="submit" style="width:100%" disabled>Mulai mengerjakan</button></div>
         </form>
         <div id="pesanMasuk" class="fb" hidden></div>
@@ -270,7 +274,7 @@ sup,sub{font-size:.72em;line-height:0}
     <p class="muted" style="margin:0">Waktu tetap berjalan: <span class="tkunci" id="kTimer">--:--</span>. Jawaban yang sudah kamu isi tetap tersimpan.</p>
     <form id="kForm" autocomplete="off">
       <label for="kKode" class="muted" style="display:block;margin-top:12px">Kode pembuka</label>
-      <input id="kKode" inputmode="numeric" autocomplete="off" maxlength="20" spellcheck="false">
+      <input id="kKode" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" maxlength="20" spellcheck="false">
       <p class="fb bad" id="kPesan" hidden></p>
       <button class="btn primary" id="kBuka" type="submit" style="width:100%">Buka kunci</button>
     </form>
@@ -347,6 +351,7 @@ function rumusLama(s){
 
 /* ---------- komunikasi dengan server ---------- */
 var DI_SEB=/\bSEB\b/.test(navigator.userAgent);
+var PRATINJAU=/[?&]pratinjau\b/.test(location.search);
 function pakaiForm(){return DI_SEB||/[?&]kirim=form\b/.test(location.search);}
 var ASAL_EP=(function(){try{return new URL(EP).origin;}catch(e){return '';}})();
 function apiForm(body,ms){
@@ -387,11 +392,12 @@ function pesan(el,t,jenis){el.hidden=!t;el.className='fb '+(jenis||'bad');el.tex
 /* ================= MASUK ================= */
 var INFO=null;
 function muatInfo(){
-  if(!EP){
-    $('chips').innerHTML='<span class="chip">Belum terhubung ke server</span>';
-    pesan($('pesanMasuk'),'Alamat server (ENDPOINT) belum diisi di file ini. Guru: ikuti petunjuk di bagian atas Code remedial.gs, lalu isi window.REMEDIAL_CONFIG di remedial.html.','info');
+  if(!EP||PRATINJAU){
+    $('chips').innerHTML='<span class="chip">'+(EP?'Mode pratinjau':'Belum terhubung ke server')+'</span>';
+    pesan($('pesanMasuk'),EP?'Pratinjau untuk menguji perangkat (iPad, Mac, laptop, ponsel): layar penuh, kunci otomatis, dan cara mengisi jawaban. Tidak terhubung ke server dan tidak dinilai.':'Alamat server (ENDPOINT) belum diisi di file ini. Guru: ikuti petunjuk di bagian atas Code remedial.gs, lalu isi window.REMEDIAL_CONFIG di remedial.html.','info');
     var b=document.createElement('button');b.className='btn';b.type='button';b.textContent='Lihat pratinjau tampilan soal';b.style.marginTop='10px';
-    b.onclick=mulaiDemo;$('pesanMasuk').after(b);
+    b.onclick=function(){bukaPenuh().then(function(){mulaiDemo(!DI_SEB);},function(){mulaiDemo(false);});};
+    $('pesanMasuk').parentNode.insertBefore(b,$('pesanMasuk').nextSibling);
     return;
   }
   api('info',{},20000).then(function(j){
@@ -409,7 +415,7 @@ function muatInfo(){
     pesan($('pesanMasuk'),e&&e.message&&!/HTTP|fetch|abort|network|Waktu habis/i.test(e.message)?e.message:GAGAL_JARINGAN);
     var b=document.createElement('button');b.className='btn';b.type='button';b.textContent='Coba lagi';b.style.marginTop='10px';
     b.onclick=function(){b.remove();pesan($('pesanMasuk'),'');$('chips').innerHTML='<span class="chip">Memuat informasi…</span>';muatInfo();};
-    $('pesanMasuk').after(b);
+    $('pesanMasuk').parentNode.insertBefore(b,$('pesanMasuk').nextSibling);
   });
 }
 $('iAbsen').addEventListener('input',function(){this.value=this.value.replace(/\D/g,'');});
@@ -426,10 +432,17 @@ function bukaPenuh(){   /* harus dipanggil langsung dari klik/ketukan */
   if(DI_SEB||sedangPenuh())return Promise.resolve();
   var d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;
   if(!f)return Promise.reject(new Error('tidak didukung'));
-  try{var r=f.call(d,{navigationUI:'hide'});return (r&&r.then?r:new Promise(function(t){setTimeout(t,300);})).then(function(){if(!sedangPenuh())throw new Error('gagal');});}
-  catch(e){return Promise.reject(e);}
+  return new Promise(function(terima,tolak){
+    var ev=['fullscreenchange','webkitfullscreenchange','fullscreenerror','webkitfullscreenerror'],sudah=false,tm;
+    function akhir(){if(sudah)return;sudah=true;clearTimeout(tm);ev.forEach(function(n){document.removeEventListener(n,cek);});if(sedangPenuh())terima();else tolak(new Error('gagal'));}
+    function cek(){setTimeout(akhir,60);}
+    ev.forEach(function(n){document.addEventListener(n,cek);});
+    tm=setTimeout(akhir,3000);
+    try{var r=f.call(d,{navigationUI:'hide'});if(r&&r.then)r.then(cek,cek);}   /* Safari < 16.4: webkitRequestFullscreen tanpa Promise */
+    catch(e){akhir();}
+  });
 }
-var PESAN_PENUH='Remedial hanya bisa dikerjakan dalam layar penuh, tetapi layar penuh tidak bisa dibuka di peramban ini. Pakai Chrome/Edge/Firefox di laptop atau ponsel Android, atau tekan F11 lalu coba lagi.';
+var PESAN_PENUH='Remedial hanya bisa dikerjakan dalam layar penuh, tetapi layar penuh tidak bisa dibuka di peramban ini. iPhone tidak mendukung layar penuh: pakai iPad (Safari), Mac, laptop (Chrome/Edge/Firefox), atau ponsel Android. Di laptop Windows bisa juga tekan F11 lalu coba lagi.';
 function wajibPenuh(){return S.layarPenuh&&!DI_SEB&&S.sesi&&!S.selesai&&!S.kirim&&!$('vKuis').hidden;}
 function cekPenuh(){
   if(!wajibPenuh()||sedangPenuh()){$('layarGate').hidden=true;if(S.terkunci||!$('layarKunci').hidden)return;$('vKuis').inert=false;$('vKuis').removeAttribute('aria-hidden');return;}
@@ -438,7 +451,7 @@ function cekPenuh(){
   $('vKuis').inert=true;$('vKuis').setAttribute('aria-hidden','true');$('gPesan').hidden=true;$('layarGate').hidden=false;
 }
 ['fullscreenchange','webkitfullscreenchange'].forEach(function(n){document.addEventListener(n,function(){
-  S.w0=window.innerWidth;S.h0=window.innerHeight;
+  S.w0=lebar();S.h0=tinggi();
   if(sedangPenuh())S.siapKunci=Math.max(S.siapKunci,Date.now()+1200);   /* perubahan ukuran karena masuk layar penuh */
   setTimeout(cekPenuh,150);
 });});
@@ -504,7 +517,7 @@ function mulaiKuis(j){
   siapkanKunci(2000);
   if(S.kunciOtomatis&&(j.terkunci||LS.get('kunci:'+nonce())))kunciLayar(j.terkunci?null:'ulang');
   else{S.terkunci=false;LS.del('kunci:'+nonce());}
-  cekPenuh();
+  cekPenuh();jagaLayar();tahanKembali();
 }
 function nonce(){return String(S.sesi||'').split('.')[0];}
 function status(i){
@@ -550,7 +563,7 @@ function render(){
     if(q.format==='akar'){
       var m=/^(\d*)√(\d*)$/.exec(v)||['','',''];
       h='<div class="isian"><input class="k" id="iK" inputmode="numeric" maxlength="4" aria-label="Angka di depan akar" value="'+esc(m[1])+'"><span class="akar">√<input class="m" id="iM" inputmode="numeric" maxlength="5" aria-label="Angka di dalam akar" value="'+esc(m[2])+'"></span><small>Contoh: 5√3 ditulis 5 di kotak pertama dan 3 di kotak kedua.</small></div>';
-    }else h='<div class="isian"><input class="t" id="iT" maxlength="40" aria-label="Jawaban" value="'+esc(v)+'"></div>';
+    }else h='<div class="isian"><input class="t" id="iT" maxlength="40" aria-label="Jawaban" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" value="'+esc(v)+'"></div>';
   }else{
     var multi=q.tipe==='PGK';
     h='<div class="opts" role="'+(multi?'group':'radiogroup')+'" aria-labelledby="qNo">'+q.opsi.map(function(o,k){
@@ -623,7 +636,8 @@ function simpanServer(){
     .then(function(){S.saving=false;if(S.dirty)jadwalSimpan(20000);});
 }
 document.addEventListener('visibilitychange',function(){
-  if(!S.sesi||S.selesai||S.kirim||S.demo||$('vKuis').hidden)return;
+  if(!S.sesi||S.selesai||S.kirim||$('vKuis').hidden)return;
+  if(S.demo){if(document.visibilityState==='hidden')pemicu('tab');return;}
   if(document.visibilityState==='hidden'){S.tab++;S.dirty=true;simpanLokal();clearTimeout(S.tSimpan);S.tSimpan=0;if(!pemicu('tab'))simpanServer();}
   else detak();
 });
@@ -631,8 +645,10 @@ document.addEventListener('visibilitychange',function(){
 /* ---------- KUNCI OTOMATIS ----------
    Terkunci bila pindah tab/minimize, keluar dari jendela, atau mengubah ukuran jendela.
    Status terkunci dicatat di server; hanya kode pembuka dari guru (sheet Pengaturan → KODE_BUKA) yang membukanya. */
+function lebar(){return document.documentElement.clientWidth||window.innerWidth;}
+function tinggi(){return document.documentElement.clientHeight||window.innerHeight;}
 function aktifKunci(){return S.kunciOtomatis&&S.sesi&&!S.selesai&&!S.kirim&&!$('vKuis').hidden;}
-function siapkanKunci(ms){S.siapKunci=Date.now()+(ms||1500);S.w0=window.innerWidth;S.h0=window.innerHeight;}
+function siapkanKunci(ms){S.siapKunci=Date.now()+(ms||1500);S.w0=lebar();S.h0=tinggi();}
 function pemicu(alasan){
   if(!aktifKunci()||S.terkunci||Date.now()<S.siapKunci)return false;
   kunciLayar(alasan);return true;
@@ -679,14 +695,27 @@ window.addEventListener('blur',function(){
   setTimeout(function(){if(document.visibilityState==='visible'&&!document.hasFocus())pemicu('fokus');},400);
 });
 window.addEventListener('resize',function(){
-  if(!aktifKunci()||S.terkunci||Date.now()<S.siapKunci){S.w0=window.innerWidth;S.h0=window.innerHeight;return;}
-  var w=window.innerWidth,h=window.innerHeight,a=document.activeElement;
+  if(!aktifKunci()||S.terkunci||Date.now()<S.siapKunci){S.w0=lebar();S.h0=tinggi();return;}
+  var w=lebar(),h=tinggi(),a=document.activeElement;
   var ketik=a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA');
   var putar=(w>h)!==(S.w0>S.h0)&&Math.abs(w-S.h0)<120&&Math.abs(h-S.w0)<120;        /* ponsel diputar: bukan mengubah ukuran jendela */
   if(putar){S.w0=w;S.h0=h;return;}
   if(Math.abs(w-S.w0)>80||(!ketik&&h<S.h0*0.75))pemicu('ukuran');
   else if(ketik||h>S.h0){S.w0=w;if(h>S.h0)S.h0=h;}
 });
+/* Layar tetap menyala selama mengerjakan (iPad mati layar setelah 2 menit tanpa sentuhan → dianggap
+   keluar halaman → terkunci). Safari 16.4+, Chrome/Edge 84+. Peramban lain: atur Kunci Otomatis iPad ke "Tidak Pernah". */
+var wakeLock=null;
+function jagaLayar(){
+  if(!navigator.wakeLock||S.selesai||!S.sesi||document.visibilityState!=='visible'||(wakeLock&&!wakeLock.released))return;
+  try{navigator.wakeLock.request('screen').then(function(w){wakeLock=w;},function(){});}catch(e){}
+}
+function lepasLayar(){try{if(wakeLock)wakeLock.release();}catch(e){}wakeLock=null;}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&!$('vKuis').hidden)jagaLayar();});
+document.addEventListener('click',function(){if(!$('vKuis').hidden)jagaLayar();},true);
+/* Geser dari tepi kiri (iPad) atau geser dua jari (trackpad Mac) = Kembali; tahan agar tidak keluar dari halaman. */
+function tahanKembali(){try{if(!history.state||!history.state.remedial)history.pushState({remedial:1},'',location.href);}catch(e){}}
+window.addEventListener('popstate',function(){if(!$('vKuis').hidden&&!S.selesai)tahanKembali();});
 window.addEventListener('beforeunload',function(e){
   if(S.demo||DI_SEB)return;
   if((!$('vKuis').hidden&&!S.selesai)||LS.get('tertunda')){e.preventDefault();e.returnValue='';}
@@ -743,7 +772,7 @@ function kirim(otomatis,percobaan){
 }
 function tutupKunci(){$('layarKunci').hidden=true;$('layarGate').hidden=true;$('vKuis').inert=false;$('vKuis').removeAttribute('aria-hidden');}
 function tampilHasil(j,catatan){
-  S.selesai=true;clearInterval(S.tTimer);tutupKunci();if(S.sesi)LS.del('kunci:'+nonce());tampil('vHasil');
+  S.selesai=true;clearInterval(S.tTimer);tutupKunci();lepasLayar();if(S.sesi)LS.del('kunci:'+nonce());tampil('vHasil');
   var h='';
   if(!j)h='<h2>Sesi selesai</h2><p>'+esc(catatan||'')+'</p>';
   else if(j.demo)h='<h2>Pratinjau selesai</h2><p class="muted">Dalam remedial sebenarnya, jawaban dinilai di server dan nilainya tercatat di Google Sheet guru.</p>';
@@ -761,9 +790,9 @@ function tampilHasil(j,catatan){
 }
 
 /* ================= PRATINJAU (tanpa server; contoh, bukan soal remedial) ================= */
-function mulaiDemo(){
+function mulaiDemo(penuh){
   S.demo=true;$('demoBar').hidden=false;
-  mulaiKuis({sesi:'demo.x',nama:'Pratinjau',kelas:'X',absen:0,ujian:'contoh',durasi:10,sisaDetik:600,kunciOtomatis:true,soal:[
+  mulaiKuis({sesi:'demo.x',nama:'Pratinjau',kelas:'X',absen:0,ujian:'contoh',durasi:10,sisaDetik:600,kunciOtomatis:true,layarPenuh:penuh===true,soal:[
     {no:1,tipe:'PG',soal:'Contoh: nilai dari\n$\\frac{2^{5} \\cdot 2^{-1}}{2^{2}} = \\ldots$',opsi:['$2$','$4$','$8$','$16$','$32$']},
     {no:2,tipe:'ISIAN',format:'akar',soal:'Contoh: bentuk paling sederhana dari $\\sqrt{50}$ adalah …',opsi:[]},
     {no:3,tipe:'JODOH',soal:'Contoh: pasangkan setiap bentuk dengan nilainya!',kiri:['$\\sqrt{2} \\times \\sqrt{8}$','$\\frac{6}{\\sqrt{3}}$'],opsi:['$2\\sqrt{3}$','$4$','$3\\sqrt{2}$']},
@@ -773,7 +802,7 @@ function mulaiDemo(){
 
 function awal(){
   if(DI_SEB)$('liSeb').hidden=false;
-  if(!EP){muatInfo();return;}
+  if(!EP||PRATINJAU){muatInfo();return;}
   var tunda=LS.get('tertunda');
   if(tunda&&tunda.sesi){S.sesi=tunda.sesi;S.jw=tunda.jawaban;S.tab=tunda.pindahTab||0;kirim(tunda.otomatis);return;}
   var sesi=LS.get('sesi'),hasil=LS.get('hasil');
