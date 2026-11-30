@@ -15,3 +15,11 @@ Fitur tambahan:
 - **Wajib layar penuh.** Bila `WAJIB_LAYAR_PENUH = YA`, siswa hanya bisa masuk bila halaman dalam layar penuh (tombol *Mulai* membukanya), dan keluar dari layar penuh saat mengerjakan mengunci layar. Dilewati di Safe Exam Browser.
 
 Petunjuk pemasangan ada di bagian atas `Code remedial.gs`.
+
+Kompatibilitas iPad dan Mac (Safari):
+
+- Layar penuh berjalan di **iPad (Safari, iPadOS 12+)** dan **Mac (Safari)**. **iPhone tidak bisa** (Safari iPhone tidak mendukung layar penuh untuk halaman web).
+- Layar dijaga tetap menyala selama mengerjakan (Safari 16.4+), karena iPad yang mati layar dianggap keluar halaman dan langsung terkunci. Untuk iPad lama, atur *Pengaturan → Layar & Kecerahan → Kunci Otomatis → Tidak Pernah*.
+- Geser dari tepi kiri (iPad) atau geser dua jari (trackpad Mac) tidak lagi keluar dari halaman.
+- Perbesar dengan dua jari di iPad tidak lagi dianggap mengubah ukuran jendela.
+- Uji perangkat tanpa server: buka `remedial.html?pratinjau=1`, tekan *Lihat pratinjau tampilan soal* (kode pembuka contoh: `0000`).
