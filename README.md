@@ -23,3 +23,13 @@ Kompatibilitas iPad dan Mac (Safari):
 - Geser dari tepi kiri (iPad) atau geser dua jari (trackpad Mac) tidak lagi keluar dari halaman.
 - Perbesar dengan dua jari di iPad tidak lagi dianggap mengubah ukuran jendela.
 - Uji perangkat tanpa server: buka `remedial.html?pratinjau=1`, tekan *Lihat pratinjau tampilan soal* (kode pembuka contoh: `0000`).
+
+## Susulan ASAS (Kelas XI)
+
+Sistem terpisah dengan Google Sheet dan penerapan Apps Script sendiri, tampilan dan pengamanan sama dengan remedial.
+
+- `susulan ASAS.html` — halaman siswa. Tidak memuat soal. Mendukung pilihan ganda kompleks, menjodohkan (sampai 10 pilihan), benar/salah, **uraian** (kotak jawaban per bagian a, b, c, … dengan tombol simbol), **dalil** (teks Arab + terjemah), tabel, dan **kalkulator bawaan** (agar siswa tidak membuka aplikasi lain yang mengunci layar).
+- `Code susulan ASAS.gs` — server. Penskoran sesuai ASAS: PGK = ((benar dipilih ÷ jumlah kunci) − (salah dipilih ÷ jumlah bukan kunci)) × bobot, min 0; menjodohkan = pasangan benar ÷ jumlah pasangan × bobot; uraian dinilai guru di sheet *Nilai Uraian* (skor rubrik ÷ skor maks × bobot).
+- Soal (`Soal Susulan ASAS.gs`) **tidak** disimpan di repositori ini.
+
+Petunjuk pemasangan ada di bagian atas `Code susulan ASAS.gs`. Uji tanpa server: `susulan%20ASAS.html?pratinjau=1`.
