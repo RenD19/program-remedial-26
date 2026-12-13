@@ -33,3 +33,15 @@ Sistem terpisah dengan Google Sheet dan penerapan Apps Script sendiri, tampilan 
 - Soal (`Soal Susulan ASAS.gs`) **tidak** disimpan di repositori ini.
 
 Petunjuk pemasangan ada di bagian atas `Code susulan ASAS.gs`. Uji tanpa server: `susulan%20ASAS.html?pratinjau=1`.
+
+## Perbaikan ASAS Kelas IX (ulang nomor yang salah)
+
+Sistem terpisah (Google Sheet dan penerapan Apps Script sendiri). Setiap siswa hanya mengerjakan ulang **nomor yang belum benar** pada ASAS, dengan soal setara (angka berbeda, 3 paket per nomor; soal rujukan TKA 1 paket).
+
+- `perbaikan ASAS IX.html` — halaman siswa. Masuk dengan NIS + PIN (+ token). Tidak memuat soal maupun data siswa.
+- `Code perbaikan ASAS IX.gs` — server. Membaca sheet *Siswa* (skor ASAS per nomor), menentukan nomor yang diulang, memilih paket yang belum pernah dikerjakan siswa itu, menilai, dan menulis *Rekap* (skor terbaik per nomor, nilai perbaikan, nomor yang masih belum benar).
+- **Gambar otomatis**: kolom `gambar` di sheet *Soal* berisi jenis + angka (mis. `tabungKerucut d=14 t=12 T=36`); server menggambar SVG-nya. Angka diubah → gambar ikut berubah. Menu *Lihat gambar soal* untuk memeriksa.
+- Tipe soal: PG, PGK, BS, JODOH, ISIAN (angka gaya Indonesia atau bentuk akar). Tanpa kalkulator.
+- Soal, kunci, dan data siswa **hanya** ada di Google Sheet guru, tidak di repositori ini.
+
+Petunjuk pemasangan ada di bagian atas `Code perbaikan ASAS IX.gs`. Uji tanpa server: `perbaikan%20ASAS%20IX.html?pratinjau=1`.
