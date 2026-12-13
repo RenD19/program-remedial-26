@@ -26,7 +26,8 @@
      bobot nomor itu (sheet Soal) otomatis harus diulang.
    - nomor_ulang (opsional): isi mis.  2, 5, 7  untuk menentukan sendiri nomor yang diulang.
      Kosong = otomatis dari skor.
-   - Siswa masuk dengan NIS (boleh tanpa titik, atau 4 angka tengahnya, mis. 0818) + PIN.
+   - Siswa memilih kelas dan namanya dari daftar (diambil dari sheet ini saat halaman dibuka,
+     setelah token benar), lalu mengetik PIN. Daftar nama tidak tersimpan di halaman siswa.
    - Menu "Buat PIN untuk siswa yang belum punya" mengisi PIN 4 angka.
 
    SHEET SOAL (satu baris = satu paket satu nomor)
@@ -416,6 +417,13 @@ function bacaSiswa(){
     return {baris:i+2,nis:teks(r[iNis]),nama:teks(r[iNama]),kelas:teks(r[iKelas]),pin:teks(r[iPin]),skor:skor,nilaiAwal:iAwal<0?'':r[iAwal],ulang:ulang};
   }).filter(function(s){return s.nis||s.nama;});
 }
+/* kode pilihan dropdown: tidak memuat NIS, hanya bisa dibuat server */
+function kodeSiswa(s){return tanda('siswa:'+angkaNis(s.nis)).slice(0,16);}
+function cariKode(daftar,kode){
+  kode=String(kode||'');if(!/^[A-Za-z0-9_-]{16}$/.test(kode))return null;
+  for(var i=0;i<daftar.length;i++)if(daftar[i].nis&&sama(kodeSiswa(daftar[i]),kode))return daftar[i];
+  return null;
+}
 function cariSiswa(daftar,masukan){
   var d=angkaNis(masukan);if(d.length<3)return null;
   var cocok=daftar.filter(function(s){return angkaNis(s.nis)===d;});
@@ -564,7 +572,7 @@ function doPost(e){
     var req;
     try{req=JSON.parse(raw);}catch(x){throw gagal('format','Permintaan tidak valid.');}
     if(!req||typeof req!=='object')throw gagal('format','Permintaan tidak valid.');
-    var f={info:aksiInfo,mulai:aksiMulai,lanjut:aksiLanjut,simpan:aksiSimpan,kirim:aksiKirim,kunci:aksiKunci,buka:aksiBuka}[req.action];
+    var f={info:aksiInfo,daftar:aksiDaftar,mulai:aksiMulai,lanjut:aksiLanjut,simpan:aksiSimpan,kirim:aksiKirim,kunci:aksiKunci,buka:aksiBuka}[req.action];
     if(!f)throw gagal('aksi','Aksi tidak dikenal.');
     out=f(req);
   }catch(err){
@@ -585,6 +593,17 @@ function jawabForm(out,p){
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
+/* daftar nama untuk dropdown (diambil dari sheet Siswa saat halaman dibuka; bila TOKEN diisi, token wajib benar) */
+function aksiDaftar(req){
+  var a=atur(),token=teks(req.token).toUpperCase(),cache=CacheService.getScriptCache(),k='daftar:salah';
+  if(a.token){
+    if(Number(cache.get(k)||0)>=30)throw gagal('kunci','Terlalu banyak token salah. Tunggu beberapa menit.');
+    if(!sama(token,a.token)){cache.put(k,String(Number(cache.get(k)||0)+1),KONFIG.KUNCI_MENIT*60);throw gagal('token','Token salah. Periksa token dari gurumu.');}
+  }
+  var d=bacaSiswa().filter(function(s){return s.nis&&s.nama;}).map(function(s){return {kode:kodeSiswa(s),nama:s.nama,kelas:s.kelas};});
+  d.sort(function(x,y){return x.kelas<y.kelas?-1:x.kelas>y.kelas?1:x.nama.toLowerCase()<y.nama.toLowerCase()?-1:1;});
+  return {ok:true,siswa:d};
+}
 function aksiInfo(){
   var a=atur(),bk=bacaBank(),tp={};
   bk.aktif.forEach(function(b){tp[b.tipe]=1;});
@@ -647,15 +666,16 @@ function pilihPaket(bk,nomor,data,nis){
 
 function aksiMulai(req){
   var a=atur();
-  var nisIn=angkaNis(req.nis),pin=teks(req.pin),token=teks(req.token).toUpperCase();
-  if(nisIn.length<3)throw gagal('data','Isi NIS-mu dengan benar.');
+  var pin=teks(req.pin),token=teks(req.token).toUpperCase(),daftarS=bacaSiswa();
+  var s=req.kode?cariKode(daftarS,req.kode):cariSiswa(daftarS,req.nis);
+  if(!s)throw gagal('data','Pilih namamu dari daftar.');
+  var nisIn=angkaNis(s.nis);
   if(a.layarPenuh&&req.layarPenuh!==true)throw gagal('layar','Buka halaman dalam layar penuh dulu, lalu tekan Mulai lagi. Bila tombol tidak berhasil, muat ulang halaman terbaru.');
   var cache=CacheService.getScriptCache(),kunci='gagal:'+nisIn;
   if(Number(cache.get(kunci)||0)>=KONFIG.MAKS_SALAH_PIN)throw gagal('kunci','Terlalu banyak percobaan salah. Tunggu '+KONFIG.KUNCI_MENIT+' menit atau minta bantuan gurumu.');
   function salah(kode,pesan){cache.put(kunci,String(Number(cache.get(kunci)||0)+1),KONFIG.KUNCI_MENIT*60);throw gagal(kode,pesan);}
   if(a.token&&!sama(token,a.token))salah('token','Token salah. Periksa token dari gurumu.');
-  var s=cariSiswa(bacaSiswa(),nisIn);
-  if(!s||!s.pin||!sama(s.pin,pin))salah('masuk','NIS atau PIN tidak cocok. Hanya siswa yang terdaftar perbaikan yang dapat masuk.');
+  if(!s.pin||!sama(s.pin,pin))salah('masuk','PIN tidak cocok dengan nama yang dipilih. Minta PIN kepada gurumu.');
   cache.remove(kunci);
   var nis=angkaNis(s.nis);
 

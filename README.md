@@ -38,7 +38,7 @@ Petunjuk pemasangan ada di bagian atas `Code susulan ASAS.gs`. Uji tanpa server:
 
 Sistem terpisah (Google Sheet dan penerapan Apps Script sendiri). Setiap siswa hanya mengerjakan ulang **nomor yang belum benar** pada ASAS, dengan soal setara (angka berbeda, 3 paket per nomor; soal rujukan TKA 1 paket).
 
-- `perbaikan ASAS IX.html` — halaman siswa. Masuk dengan NIS + PIN (+ token). Tidak memuat soal maupun data siswa.
+- `perbaikan ASAS IX.html` — halaman siswa. Masuk dengan memilih kelas + nama dari daftar (dimuat dari sheet *Siswa* setelah token benar) lalu PIN. Tidak memuat soal maupun data siswa; nilai pilihan nama hanyalah kode acak dari server, bukan NIS.
 - `Code perbaikan ASAS IX.gs` — server. Membaca sheet *Siswa* (skor ASAS per nomor), menentukan nomor yang diulang, memilih paket yang belum pernah dikerjakan siswa itu, menilai, dan menulis *Rekap* (skor terbaik per nomor, nilai perbaikan, nomor yang masih belum benar).
 - **Gambar otomatis**: kolom `gambar` di sheet *Soal* berisi jenis + angka (mis. `tabungKerucut d=14 t=12 T=36`); server menggambar SVG-nya. Angka diubah → gambar ikut berubah. Menu *Lihat gambar soal* untuk memeriksa.
 - Tipe soal: PG, PGK, BS, JODOH, ISIAN (angka gaya Indonesia atau bentuk akar). Tanpa kalkulator.

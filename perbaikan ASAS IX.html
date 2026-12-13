@@ -42,7 +42,8 @@ h2{font-size:1.2rem;margin:0 0 10px}
 .form .full{grid-column:1/-1}
 label.f{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.95rem}
 label.f small{font-weight:400;color:var(--mut)}
-input.in{font:inherit;font-size:1.05rem;padding:9px 12px;border:2px solid var(--line);border-radius:10px;min-height:48px;width:100%;background:#fff;color:var(--ink)}
+select.in{-webkit-appearance:none;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235b6b82' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center;padding-right:38px}
+input.in,select.in{font:inherit;font-size:1.05rem;padding:9px 12px;border:2px solid var(--line);border-radius:10px;min-height:48px;width:100%;background:#fff;color:var(--ink)}
 input.in:focus{outline:none;border-color:var(--blue)}
 input.tok{text-transform:uppercase;letter-spacing:.15em;font-weight:700}
 ul.aturan{margin:0;padding-left:20px}
@@ -236,9 +237,10 @@ sup,sub{font-size:.72em;line-height:0}
         <h2>Masuk ke perbaikan</h2>
         <div class="chips" id="chips"><span class="chip">Memuat informasi…</span></div>
         <form id="fMasuk" class="form" autocomplete="off" novalidate>
-          <label class="f full">NIS<small>nomor induk siswa, mis. 04.0818.2024 (boleh tanpa titik)</small><input class="in" id="iNis" inputmode="decimal" maxlength="20" required autocomplete="off" autocorrect="off" spellcheck="false"></label>
-          <label class="f" id="lPin">PIN<small>dari gurumu</small><input class="in" id="iPin" inputmode="numeric" maxlength="12" type="password"></label>
-          <label class="f" id="lToken">Token<small>diumumkan guru saat ujian dimulai</small><input class="in tok" id="iToken" maxlength="12" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>
+          <label class="f full" id="lToken" hidden>Token<small>diumumkan guru saat perbaikan dimulai</small><input class="in tok" id="iToken" maxlength="12" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>
+          <label class="f" id="lKelas" hidden>Kelas<select class="in" id="sKelas"></select></label>
+          <label class="f" id="lNama" hidden>Nama<select class="in" id="sNama"></select></label>
+          <label class="f full" id="lPin" hidden>PIN<small>dari gurumu</small><input class="in" id="iPin" inputmode="numeric" maxlength="12" type="password" autocomplete="off"></label>
           <div class="full"><button class="btn primary" id="bMulai" type="submit" style="width:100%" disabled>Mulai mengerjakan</button></div>
         </form>
         <div id="pesanMasuk" class="fb" hidden></div>
@@ -471,9 +473,10 @@ function muatInfo(){
     Array.prototype.forEach.call(document.querySelectorAll('li[data-tipe]'),function(li){li.hidden=!tp[li.getAttribute('data-tipe')];});
     $('liKalk').innerHTML='Tidak ada kalkulator. Siapkan kertas coretan dan alat tulis.';
     $('lToken').hidden=!j.perluToken;
-    if(!j.perluToken)$('lPin').classList.add('full');
     if(!j.buka)pesan($('pesanMasuk'),'Perbaikan belum dibuka atau sudah ditutup oleh guru. Siswa yang sedang mengerjakan tetap dapat melanjutkan.','info');
     $('bMulai').disabled=false;
+    if(j.perluToken){$('bMulai').textContent='Lanjut';$('iToken').focus();}
+    else muatDaftar();
   }).catch(function(e){
     $('chips').innerHTML='';
     pesan($('pesanMasuk'),e&&e.message&&!/HTTP|fetch|abort|network|Waktu habis/i.test(e.message)?e.message:GAGAL_JARINGAN);
@@ -482,7 +485,36 @@ function muatInfo(){
     $('pesanMasuk').parentNode.insertBefore(b,$('pesanMasuk').nextSibling);
   });
 }
-$('iNis').addEventListener('input',function(){this.value=this.value.replace(/[^\d.]/g,'');});
+/* ---------- daftar nama: diambil dari sheet Siswa di server, tidak tersimpan di halaman ---------- */
+var DAFTAR=null;
+function opsi(v,t){var o=document.createElement('option');o.value=v;o.textContent=t;return o;}
+function isiNama(){
+  var k=$('sKelas').value,sel=$('sNama');sel.innerHTML='';
+  sel.appendChild(opsi('','— pilih namamu —'));
+  (DAFTAR||[]).forEach(function(x){if(x.kelas===k)sel.appendChild(opsi(x.kode,x.nama));});
+  sel.disabled=!k;
+}
+function muatDaftar(){
+  var p=$('pesanMasuk'),b=$('bMulai');
+  b.disabled=true;b.innerHTML='<span class="spin"></span>Memuat daftar nama…';pesan(p,'');
+  return api('daftar',{token:$('iToken').value.trim()},20000).then(function(j){
+    if(!j.ok){pesan(p,j.pesan||'Daftar nama belum bisa dimuat.');b.textContent=INFO&&INFO.perluToken?'Lanjut':'Muat ulang daftar';return;}
+    DAFTAR=j.siswa||[];
+    var kelas=[];DAFTAR.forEach(function(x){if(kelas.indexOf(x.kelas)<0)kelas.push(x.kelas);});
+    var sk=$('sKelas');sk.innerHTML='';
+    if(kelas.length!==1)sk.appendChild(opsi('','— pilih kelas —'));
+    kelas.forEach(function(k){sk.appendChild(opsi(k,k));});
+    isiNama();
+    $('lKelas').hidden=$('lNama').hidden=$('lPin').hidden=false;
+    $('iToken').readOnly=true;
+    if(!DAFTAR.length)pesan(p,'Belum ada nama siswa di daftar. Hubungi gurumu.','info');
+    b.textContent='Mulai mengerjakan';
+    (kelas.length===1?$('sNama'):sk).focus();
+  },function(){pesan(p,GAGAL_JARINGAN);b.textContent=INFO&&INFO.perluToken?'Lanjut':'Muat ulang daftar';})
+    .then(function(){b.disabled=false;});
+}
+$('sKelas').addEventListener('change',isiNama);
+$('iToken').addEventListener('keydown',function(e){if(e.key==='Enter'&&!DAFTAR){e.preventDefault();$('fMasuk').requestSubmit?$('fMasuk').requestSubmit():muatDaftar();}});
 /* ---------- LAYAR PENUH ----------
    WAJIB_LAYAR_PENUH = YA (sheet Pengaturan): siswa hanya bisa masuk bila halaman dalam layar penuh.
    Di Safe Exam Browser dilewati (SEB sudah layar penuh). */
@@ -526,9 +558,14 @@ $('gBuka').onclick=function(){
 $('fMasuk').addEventListener('submit',function(ev){
   ev.preventDefault();
   if(!INFO)return;
-  var d={nis:$('iNis').value.trim(),pin:$('iPin').value.trim(),token:$('iToken').value.trim()};
   var p=$('pesanMasuk');
-  if(d.nis.replace(/\D/g,'').length<4)return pesan(p,'Isi NIS-mu.'),$('iNis').focus();
+  if(!DAFTAR){
+    if(INFO.perluToken&&!$('iToken').value.trim())return pesan(p,'Isi token dari gurumu.'),$('iToken').focus();
+    muatDaftar();return;
+  }
+  var d={kode:$('sNama').value,pin:$('iPin').value.trim(),token:$('iToken').value.trim()};
+  if(!$('sKelas').value)return pesan(p,'Pilih kelasmu.'),$('sKelas').focus();
+  if(!d.kode)return pesan(p,'Pilih namamu.'),$('sNama').focus();
   if(!d.pin)return pesan(p,'Isi PIN dari gurumu.'),$('iPin').focus();
   if(INFO.perluToken&&!d.token)return pesan(p,'Isi token.'),$('iToken').focus();
   var b=$('bMulai');b.disabled=true;b.innerHTML='<span class="spin"></span>Menyiapkan soal…';pesan(p,'');
